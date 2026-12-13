@@ -1,0 +1,66 @@
+PASS resolve all independent observations of the selected bond
+PASS reject mismatched evidence for generation
+PASS reject mismatched evidence for association
+PASS reject mismatched evidence for bond
+PASS reject mismatched evidence for connected
+PASS reject mismatched evidence for encrypted
+PASS reject mismatched evidence for continuity
+PASS missing connection never promotes a cached identity
+PASS role of DND can be disabled independently of the schedule
+PASS owner data is redacted in diagnostic formatting
+PASS explicit owner only, verified result and clean handover
+PASS initially off
+PASS no confirmed owner
+PASS unresolved rotation
+PASS different Air
+PASS same association after replacement
+PASS revoked association
+PASS lost bond
+PASS no link encryption
+PASS absent Air
+PASS Health syncing
+PASS unknown channel
+PASS no permission
+PASS listener gone
+PASS boot locked
+PASS work profile
+PASS silent
+PASS other source
+PASS unapproved INCOMING_CALL
+PASS unapproved CALL_ENDED
+PASS unapproved UPDATE
+PASS unapproved ONGOING
+PASS unapproved SUMMARY
+PASS unapproved SELF
+PASS stale at deadline
+PASS future clock
+PASS previous connection epoch
+PASS notification removed
+PASS DND
+PASS unknown DND
+PASS paused
+PASS overnight
+PASS quiet start inclusive, next day end exclusive, correct start day
+PASS two distinct daily windows and UK daylight-saving transitions
+PASS new event after reconnect, no replay
+PASS no wake-up backlog
+PASS burst cooldown and occurrence dedupe
+PASS call class opt-in only
+PASS call ended before initial write
+PASS wrong lease closed before writing
+PASS replacement after acquire cancels without retargeting
+PASS cancel between pulses on DND
+PASS cancel between pulses on revoke
+PASS cancel between pulses on busy
+PASS cancel between pulses on range
+PASS cancel between pulses on time
+PASS cancel between pulses on new rule
+PASS no reentrant write
+PASS bounded backoff without polling
+PASS unknown receipt
+PASS write error
+PASS handoff error
+PASS missing guard
+PASS journal refuses to persist, no write
+Passed 64 Kotlin cases.
+PASS 126 theme/screen/scenario renders plus setup, editing, cancellation, quiet hours, pause, reconnect and navigation

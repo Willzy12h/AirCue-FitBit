@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fa">
+<title>AirQ · Design studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19232f;background:#f4f6f5;font:1rem/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.55em;padding:0}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #268be0;outline-offset:2px}button:disabled{opacity:.45;cursor:default}svg{flex:none;width:1.3em;height:1.3em;vertical-align:middle}.line{display:flex;gap:12px;align-items:center}.grow{flex:1}.spread{justify-content:space-between}.muted{color:#606d7c}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;height:66px;background:white;border-bottom:1px solid #dce2e8;padding:0 4vw;position:relative}
+.brand{display:flex;align-items:center;font-weight:700;letter-spacing:-.045em;font-size:1.36rem;gap:10px}.brand em{font-size:.92rem;letter-spacing:-.015em;color:#657181;font-weight:500;font-style:normal;padding-left:15px;border-left:1px solid #d2d7de;margin-left:5px}
+.logo{display:inline-flex;background:#183932;width:34px;height:34px;border-radius:11px;color:#8ff1cf;align-items:center;justify-content:center}.logo svg{width:24px;height:24px}
+nav{display:flex;gap:2rem;height:100%;position:absolute;left:50%;transform:translateX(-50%)}nav button{font-size:.94rem;font-weight:500;color:#616b78;border-bottom:3px solid transparent;padding-top:3px}nav .on{color:#126750;font-weight:650;border-color:#13795f}
+.soft{padding:.58em .93em;font-size:.88rem;font-weight:550;border-radius:10px;background:white;border:1px solid #d8dfe5;box-shadow:0 1px 2px #18253606}
+.soft:hover,.expand:hover,.pick:hover{background:#edf2f4}main{max-width:1130px;margin:0 auto;padding:32px 30px 20px}h1{font-size:clamp(1.75rem,2.2vw,2.25rem);line-height:1.17;letter-spacing:-.05em;font-weight:650}.lead{color:#606d7c;margin-top:.45rem;font-size:1rem}.controls{display:flex;gap:10px;align-items:center}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.sel{display:flex;gap:8px;position:relative;align-items:center;border:1px solid #d6dee5;box-shadow:0 1px 2px #18253606;border-radius:11px;background:#fff;padding:0 12px;height:42px;font-weight:550;font-size:.92rem}.sel select{position:absolute;inset:0;width:100%;opacity:0}.sel:focus-within{outline:3px solid #268be0}.sel svg:last-of-type{color:#67717e;width:16px}.sel .status{width:9px;height:9px;border-radius:50%;background:#129575}
+
+header .logo{background:#103431;color:#83ffce}
+header .brand{font-size:1.52rem}
+main{padding-block:clamp(24px,4vh,52px)}
+.studio{display:grid;grid-template-columns:minmax(200px,236px) 1fr;align-items:start;gap:clamp(34px,5vw,80px)}
+aside{padding-top:42px}
+aside h1{font-size:2.1rem;letter-spacing:-.055em;margin-bottom:12px}
+.lead{line-height:1.5;color:#536565;font-size:.97rem}
+.pickers{display:grid;gap:18px;margin-block:32px}
+.pickers strong{display:block;color:#46595a;font-size:.82rem;font-weight:580;margin:0 0 7px 1px}
+.sel{height:46px;justify-content:flex-start;font-size:.92rem;width:100%}
+.sel svg:last-of-type{margin-left:auto}.sel>svg:first-child{color:#426e68}
+.sel .status{margin:0 4px}
+.note{font-size:.85rem;display:flex;align-items:flex-start;gap:9px;border-top:1px solid #d4e1df;padding:18px 0;line-height:1.5;color:#506060}
+.note svg{width:17px;margin-top:2px}
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,3.25vw,54px);justify-content:center;align-items:start}
+.concept{min-width:0;width:100%;max-width:360px;justify-self:center;container-type:inline-size}
+.cap{display:flex;align-items:center;justify-content:center;font-size:.98rem;font-weight:600;gap:8px;margin:0 0 13px;letter-spacing:-.02em}
+.day .cap svg{color:#c05229}.night .cap svg{color:#126e61}
+.tabs{display:none}
+.phone{border-radius:39px;background:#121518;padding:7px;box-shadow:0 0 0 1px #33383e, inset 0 0 0 2px #62676c,inset 0 0 0 3px #27282b,0 14px 24px -10px #20364747,0 3px 6px #18253020;position:relative;isolation:isolate}
+.phone:after,.phone:before{content:"";width:3px;height:65px;background:linear-gradient(90deg,#262a2d,#64676c);position:absolute;right:-3px;top:20%;border-radius:0 2px 2px 0}.phone:after{height:38px;top:32%}
+
+.display{--bg:#fff6ef;--ink:#2b1f1c;--faint:#705e56;--accent:#c63822;--on:#fff;--tint:#ffe3d7;--line:#f3e6dc;--card:#fff;--radius:21px;--hero:linear-gradient(122deg,#ffcf9a 4%,#ffb17e 44%,#ff8569 100%);--signal:#782015;--hink:#421c17;--glow:#fff1a8;--stroke:#cf3d21;
+background:var(--bg);color:var(--ink);height:clamp(603px,calc(100svh - 188px),730px);border-radius:33px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:1rem;line-height:1.3}
+.night .display{--bg:#071819;--ink:#f0fbf6;--faint:#a5c1bb;--accent:#63edc6;--on:#062923;--tint:#173e38;--line:#24423f;--card:#102a2a;--hero:radial-gradient(ellipse at 58% 120%,#256557 0%,#123e37 53%,#102f2f 100%);--hink:#e7fff7;--signal:#adf2de;--glow:#ffde87;--stroke:#38f5c2;color-scheme:dark}
+.sys{display:flex;justify-content:space-between;align-items:center;padding:0 21px;height:32px;font-size:.79rem;font-weight:600;position:relative;flex:none}.sys:after{position:absolute;width:10px;height:10px;background:#0a0b0d;border-radius:100%;top:10px;left:calc(50% - 5px);content:"";box-shadow:inset 0 0 0 1px #27292b}.sys svg{width:54px;height:14px}
+.handle{background:currentColor;width:32%;height:4px;opacity:.8;margin:6px auto 8px;border-radius:10px;flex:none}
+.display .icon{width:38px;height:38px;border-radius:50%;flex:none}
+.title{font-size:1.6rem;letter-spacing:-.052em;font-weight:650}.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px}.bar .icon{margin-right:0}.bar .back{margin-left:-8px;margin-right:0}.bar .back svg{transform:rotate(90deg)}.bar .title{margin-right:auto}.sub{font-size:.81rem;color:var(--faint);font-weight:400;letter-spacing:0;line-height:1.38;display:block}.label{font-size:.88rem;font-weight:600;letter-spacing:-.014em;color:var(--faint)}.group{background:var(--card);border-radius:var(--radius);overflow:hidden}.row{display:flex;align-items:center;gap:11px;text-align:left;justify-content:flex-start;padding:10px 13px;width:100%;min-height:56px;font-size:.94rem;font-weight:550;letter-spacing:-.015em}
+.row+.row{border-top:1px solid var(--line)}.row>svg:last-child{width:16px;transform:rotate(-90deg);color:var(--faint)}.row .app{width:33px;height:33px;flex:none}.row .sub{margin-top:2px}.display .switch{display:block;background:var(--line);width:41px;height:24px;border-radius:30px;position:relative;flex:none;border:1px solid var(--faint)}.switch:after{content:"";position:absolute;background:var(--faint);height:16px;width:16px;left:3px;border-radius:50%;top:3px}.switch.yes{background:var(--accent);border-color:transparent}.switch.yes:after{left:auto;right:3px;background:var(--on)}.sm{font-weight:600;color:var(--accent);padding:6px 5px;border-radius:8px;font-size:.89rem}.sm>svg{width:17px}.action,.secondary{width:100%;min-height:45px;display:flex;font-weight:600;font-size:.94rem;border-radius:28px;letter-spacing:-.01em;background:var(--accent);color:var(--on);padding:10px 8px}.secondary{color:var(--accent);background:var(--tint)}.pair{display:flex;gap:9px}.pair button{flex:1}.pulses{display:inline-flex;gap:5px;align-items:center;color:var(--accent);justify-content:flex-end}.pulses i{height:16px;width:5px;border-radius:9px;background:currentColor}.pulses.spaced{gap:15px}
+.display .option{padding:13px 14px;min-height:53px}.option .pulses{justify-content:flex-start;min-width:42px}.radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--faint)}.option.active{background:var(--tint);color:var(--accent)}.active .radio{border:6px solid var(--accent)}
+.device{background:var(--tint);padding:20px 10px;border-radius:var(--radius);text-align:center;color:var(--accent)}.device>svg{width:62px;height:62px}.device h3{margin:8px 0 3px;font-size:1.2rem}.page p{font-size:.94rem;color:var(--faint);line-height:1.48}.page h3{letter-spacing:-.025em}.notice{color:var(--accent);background:var(--tint);border-radius:var(--radius);padding:12px;font-size:.88rem;line-height:1.5}.tick{margin-left:auto;color:var(--accent)}.quietday{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.quietday button{border-radius:50%;aspect-ratio:1;background:var(--card);font-size:.83rem}.quietday .active{background:var(--accent);color:var(--on)}input[type=time]{display:block;width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 6px;font-size:.93rem;margin-top:5px}.pair label{flex:1;min-width:0}
+.preview{border-radius:var(--radius);background:var(--tint);min-height:95px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;text-align:center;padding:10px}.preview .pulses i{height:34px;width:9px}.preview .pulses{gap:13px}.preview .spaced{gap:40px}.playing i{animation:show .42s ease-in-out var(--delay) 1 both}@keyframes show{0%{opacity:.2;transform:scaleY(.5)}50%{transform:scaleY(1.5);opacity:1}100%{transform:scaleY(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.playing i{animation:none}}
+.doc{max-width:900px;margin:12px auto 48px}.doc h2{font-size:1.37rem;letter-spacing:-.035em;margin-bottom:6px}.doc p{line-height:1.65;color:#506070}.doc .lead{max-width:680px;margin-bottom:30px}.docgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.doc article{padding:22px;border:1px solid #dfebe5;background:white;border-radius:20px}
+.doc article svg{margin-bottom:12px;color:#087459}.doc .soft{margin-top:20px}
+.page{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 16px 7px}
+.scroll{display:flex;flex:1;flex-direction:column;min-height:0;gap:12px;padding:3px 1px;overflow:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}.scroll>*{flex:none}
+.bar{height:54px;flex:none;margin-bottom:5px}
+.bar .title{font-size:1.45rem;display:flex;align-items:center;gap:8px;letter-spacing:-.04em;line-height:1.2}
+.home .bar .title{font-size:1.75rem;letter-spacing:-.06em}
+.title svg{color:var(--accent);width:27px;height:27px}
+.display .icon{width:46px;height:46px}.display .icon svg{width:23px;height:23px}
+.display .row:hover,.display .icon:hover{background:var(--tint)}.display button:hover:not(:disabled){filter:brightness(.96)}
+.display :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.display .action:focus-visible,.display .hero :focus-visible{outline-color:var(--on)}
+.group{box-shadow:0 1px 2px #41231408}
+.row{padding:10px 14px;gap:12px;min-height:59px;letter-spacing:-.02em;font-size:1rem;font-weight:550}
+.row .app{width:36px;height:36px}
+.row .sub{font-size:.82rem;line-height:1.25}
+.row>svg:not(.app):first-child{color:var(--accent)}
+.row>svg:last-child:not(.chev){transform:none}
+.row .grow{min-width:0;overflow-wrap:anywhere}
+.rulehead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:2px 2px 1px}
+.rulehead .label{font-size:1.08rem;color:var(--ink);letter-spacing:-.035em}
+.rulehead .sm{height:44px;gap:4px;padding-right:3px}
+.home .scroll{gap:0}
+.hero{color:var(--hink);background:var(--hero);border-radius:23px;position:relative;overflow:hidden;height:clamp(115px,calc(100svh - 675px),154px);flex:none}
+.hero .entry{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0 16px;position:relative;z-index:1}
+.hero .statusLink{display:block;min-height:56px;text-align:left;min-width:0;flex:1}
+.hero .statusLink span{color:var(--signal);display:flex;align-items:center;gap:5px;font-size:.81rem;font-weight:600;letter-spacing:-.01em}
+.hero .statusLink span svg{width:13px;transform:rotate(-90deg)}
+.hero strong{display:block;margin:3px 0 0;font-size:1.29rem;letter-spacing:-.04em;line-height:1.2}
+.hero .power{width:54px;height:54px;flex:none}
+.display .switch{width:46px;height:27px;border:none;background:var(--line)}
+.display .switch:after{width:21px;height:21px;top:3px}
+.display .switch.yes{background:var(--accent)}
+.day .hero .switch.yes{background:#522520}
+.wave{width:100%;position:absolute;bottom:0;left:0;height:calc(100% - 57px);pointer-events:none}
+.home .pulses{width:50px;justify-content:center;border-radius:30px;background:var(--tint);padding:8px 0}
+.home .pulses i{height:14px;width:4px}
+.foot{flex:none;display:grid;gap:10px;padding:10px 1px 2px}
+.foot .row{min-height:62px}
+.action,.secondary{min-height:48px;font-size:.94rem;font-weight:600}
+.foot .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview .sub{color:var(--ink)}.preview{gap:9px;min-height:90px}
+.option .radio{flex:none}.notice{line-height:1.4}
+.device{padding:18px 10px}.group+.notice{margin-top:2px}.hint{color:var(--faint);font-size:.86rem;line-height:1.46}
+@media(min-width:961px) and (max-height:845px){
+header{height:56px}main{padding-block:18px}.display{height:clamp(576px,calc(100svh - 148px),690px)}.cap{margin-bottom:9px}
+}
+@media(max-height:790px){
+.sys{height:29px}.bar{height:44px;margin-bottom:3px}.foot{gap:8px;padding-top:8px}.home .row,.foot .row{min-height:53px;padding-block:7px}.hero{height:110px}
+}
+@media(max-width:960px){
+.studio{display:block}aside{padding-top:0}aside h1,.note,.studio .lead{display:none}.pickers{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 auto 18px;max-width:570px;gap:10px}.pickers strong{display:none}
+header{height:58px;padding:0 3vw}.brand em{display:none}main{padding:16px 18px 24px}.display{height:clamp(580px,calc(100svh - 221px),730px)}
+}
+@media(max-width:697px){
+header{gap:6px;height:54px;padding:0 14px}header .brand{font-size:1.2rem;gap:6px}.brand .logo{width:30px;height:30px}nav{gap:15px;position:static;transform:none}nav button{font-size:.82rem}.soft{padding:7px}header .soft span{display:none}
+.docgrid{grid-template-columns:1fr}main{padding:12px 9px 20px}.stage{display:block}.cap,.concept:not(.chosen){display:none}.concept{max-width:370px;margin:auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#e1eae7;padding:3px;border-radius:14px;margin:0 auto 14px;max-width:370px}.tabs button{padding:7px;border-radius:11px;font-size:.89rem;font-weight:550}.tabs .on{background:white;box-shadow:0 1px 5px #07181914}
+.pickers{gap:6px;margin-bottom:9px;max-width:370px}.sel{height:40px;gap:6px;font-size:.82rem;padding:0 8px}.display{height:clamp(510px,calc(100svh - 200px),736px)}
+}
+@container(max-width:329px){
+.page{padding-inline:11px}.row,.display .option{gap:8px;padding-inline:10px}.row .app{width:32px;height:32px}.hero .entry{padding-inline:12px 7px}.hero strong{font-size:1.1rem}
+}
+@media(max-width:364px){.sel>svg:first-child,.sel>.status{display:none}nav{gap:11px}.brand .logo{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.page .scroll{overscroll-behavior-y:contain}.home .scroll{overscroll-behavior-y:auto}
+@media(max-width:697px){.tabs button{min-height:34px}.sel{min-height:42px}}
+@media(max-width:350px){.sel{font-size:.78rem}.hero strong{font-size:1.06rem}.foot .pair button{gap:6px}}
+@media(max-width:697px){
+  main{padding-bottom:12px}
+  .scroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .pattern .scroll,.quiet .scroll{gap:9px}
+}
+@media(max-width:697px) and (max-height:780px){
+  .hero{height:100px}.rulehead{min-height:40px;margin-block:0}.rulehead .sm{height:40px}
+  .pattern .scroll,.quiet .scroll{gap:7px}.pattern .option{padding-block:9px;min-height:46px}
+  .pattern .preview{min-height:72px;padding:7px}.pattern .preview .pulses i{height:27px}
+  .quiet .notice{padding-block:8px}
+}
+</style></head><body><div id="root"></div><div id="live" role="status" style="position:absolute;left:-10000px"></div>
+<script>
+const paths={
+logo:'M20 12a8.5 8.5 0 1 0-8.5 8.5c1.4 0 2.8-.4 4-1M16 16l5 5M8 11v2m3.5-5v8m3.5-6v3',
+settings:'M9 4l1-2h4l1 2 2 1 2.5-.1 2 3.6-1.4 2v3l1.4 2-2 3.6-2.5-.1-2 1-1 2h-4l-1-2-2-1-2.5.1-2-3.6 1.4-2v-3l-1.4-2 2-3.6L7 5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+reset:'M3 4v6h6M3.5 10a8.6 8.6 0 1 1 2 8',down:'M5 9l7 7 7-7',expand:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
+add:'M5 12h14M12 5v14',bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2.5 2.5 0 0 0 4 0',
+moon:'M21 13A9.5 9.5 0 1 1 11 3 7.8 7.8 0 0 0 21 13ZM17 3v5m-2.5-2.5h5',
+pause:'M9 6v12m6-12v12',play:'M7 4l12 8-12 8z',
+band:'M9 2h6l1 4H8zM8 18h8l-1 4H9z M7 6h10q1 0 1 2v8q0 2-1 2H7q-1 0-1-2V8q0-2 1-2ZM10 12h4',
+tick:'M4 12l5 5L20 6',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+info:'M12 11v5m0-9v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+bt:'M6 7l11 10-5 5V2l5 5L6 17',off:'M3 3l18 18M9 14l-3 3m6-1v6l4-4m-4-9V2l5 5-2 2',
+phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM10 18h4',
+list:'M4 5h16M4 12h16M4 19h16',vibrate:'M9 5h6q1 0 1 1v12q0 1-1 1H9q-1 0-1-1V6q0-1 1-1ZM5 8v8M2 10v4m17-6v8m3-6v4',
+sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+air:'M3 12q9-10 18 0M6 15q6-7 12 0M9 18q3-3 6 0M12 21h.01'
+};
+const ic=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(k==='logo'?2.6:1.8)+'"><path d="'+paths[k]+'"/></svg>';
+const apps=['WhatsApp','Messages','Phone calls','Gmail','Calendar','Signal'];
+function app(i){
+const shape=['<path d="M9 31l1.7-6A11.7 11.7 0 1 1 15 29z" stroke="white" stroke-width="2" fill="none"/><path d="M14 13q2-1 3 2l1 2-2 2q2 4 6 5l2-2 4 2q-1 5-6 3-8-3-10-10 0-3 2-4" fill="#fff"/>','<path d="M9 11h19a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H17l-6 4v-4a4 4 0 0 1-4-4V15z" fill="#fff"/><path d="M13 17h13m-13 5h9" stroke="#2979ea" stroke-linecap="round" stroke-width="2"/>','<path d="M12 8l5 7-3 4q3 5 8 7l4-3 6 4q-1 7-8 5Q10 27 8 14q-1-5 4-6" fill="white"/>','<path d="M7 30V12l13 10 13-10v18" fill="none" stroke="#e53b36" stroke-width="5" stroke-linejoin="round"/><path d="M7 30V16" stroke="#4386f5" stroke-width="5"/><path d="M33 30V16" stroke="#34a853" stroke-width="5"/>','<rect x="7" y="8" width="26" height="25" rx="5" fill="#fff"/><path d="M8 14h24" stroke="#f7704d" stroke-width="2"/><text x="20" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#e65a35">12</text>','<circle cx="20" cy="20" r="14" stroke="white" fill="none" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M10 31l1-6a11 11 0 1 1 5 5z" fill="white"/>'][i];
+return '<svg class="app" aria-hidden="true" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="12" fill="'+['#19bd60','#247cf2','#30ad54','#f2f3f6','#fb7659','#437cf0'][i]+'"/>'+shape+'</svg>'}
+const patterns=['Off','Single','Double','Triple','Spaced double'];
+const screens={home:'Home',setup:'Setup',apps:'Choose apps',pattern:'Pattern',quiet:'Quiet hours',settings:'Settings',test:'Test alert',pause:'Pause',device:'My Air'};
+const states={ready:'Ready',night:'Quiet hours',dnd:'Do Not Disturb',away:'Out of range',sync:'Health sync',verify:'Verify Air',denied:'Access lost'};
+
+const why={ready:'Alerts active',night:'Quiet hours',dnd:'Do Not Disturb',away:'Out of range',sync:'Health syncing',verify:'Verify Air',denied:'Access lost'};
+const detail={
+  ready:'Only new alerts from your chosen apps.',
+  night:'Quiet hours include calls. No replay.',
+  dnd:'Do Not Disturb is on. No replay.',
+  away:'Waiting for your Air. Missed alerts stay silent.',
+  sync:'Google Health is busy. Alert skipped.',
+  verify:'Air unverified. No connection or test.',
+  denied:'Restore notification access in Settings.'
+};
+const system='<div class="sys"><span>09:41</span><svg viewBox="0 0 55 14" aria-hidden="true"><path d="M1 3Q8-2 15 3L8 12Z M17 12L29 1V12Z" fill="currentColor"/><rect x="33" y="2" width="19" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="35" y="4" width="14" height="6" rx="1" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M54 5v4"/></svg></div>';
+const $=s=>document.querySelector(s);
+const btn=(action,label,cls='',attr='')=>'<button class="'+cls+'" data-do="'+action+'" '+attr+'>'+label+'</button>';
+const ico=(action,k,title,cl='icon')=>btn(action,ic(k),cl,'aria-label="'+title+'" title="'+title+'"');
+const sw=on=>'<span class="switch '+(on?'yes':'')+'"></span>';
+const toggle=(action,label,on,desc='',icon='')=>btn(action,icon+'<span class="grow">'+label+(desc?'<span class="sub">'+desc+'</span>':'')+'</span>'+sw(on),'row','role="switch" aria-checked="'+on+'"');
+const row=(action,icon,title,desc='')=>btn(action,ic(icon)+'<span class="grow">'+title+(desc?'<span class="sub">'+desc+'</span>':'')+'</span>'+ic('down').replace('<svg ','<svg class="chev" '),'row');
+const group=inside=>'<div class="group">'+inside+'</div>';
+function pulses(n,run=false){return '<span class="pulses '+(n===4?'spaced ':'')+(run?'playing':'')+'" aria-hidden="true">'+Array.from({length:n===4?2:n},(_,i)=>'<i style="--delay:'+i*(n===4?.85:.38)+'s"></i>').join('')+'</span>'}
+
+function wave(theme,active){
+  const id='ribbon'+theme;
+  let svg='<svg class="wave" aria-hidden="true" viewBox="0 0 320 84" preserveAspectRatio="none">'+
+   '<defs><linearGradient id="'+id+'" x1="0" x2="1" y1="0" y2="0">'+
+   '<stop stop-color="var(--stroke)"/><stop offset=".32" stop-color="var(--glow)"/><stop offset=".67" stop-color="var(--stroke)"/><stop offset=".93" stop-color="var(--glow)"/></linearGradient></defs>';
+  for(let i=0;i<29;i++){
+    const t=i/28,scale=active?1:.18;
+    const y=n=>(43+n*scale).toFixed(1);
+    const path='M-12 '+y(-8+29*t)+' C35 '+y(20-25*t)+' 58 '+y(-62+60*t)+' 106 '+y(-12+24*t)+
+      ' S165 '+y(56-42*t)+' 204 '+y(3-31*t)+' S265 '+y(-26+89*t)+' 339 '+y(1-18*t);
+    svg+='<path d="'+path+'" stroke="url(#'+id+')" fill="none" stroke-width="1.1" opacity="'+(active?.74:.25)+'"/>';
+  }
+  return svg+'</svg>'
+}
+const waves=[0,1].map(theme=>[wave(theme,false),wave(theme,true)]);
+const base=()=>({order:[0,1,2],allow:[2,1,3,0,0,0],enabled:true,paused:'',follow:true,days:[1,1,1,1,1,1,1],times:['22:30','07:00'],schedule:true,app:0,draft:2,prior:'home',step:0,selected:false,feedback:'',temp:null});
+
+let model=base(),page='home',state='ready',section='Design',focus=0;
+function status(){
+  if(!model.enabled)return 'Alerts off';
+  if(model.paused)return 'Paused · '+model.paused;
+  if(effective()==='ready'&&!model.allow.some(Boolean)&&page!=='setup')return 'No apps on';
+  return effective()==='night'?'Quiet until '+model.times[1]:why[effective()]
+}
+function effective(){return state==='dnd'&&!model.follow||state==='night'&&(!model.schedule||!model.days.includes(1))?'ready':state}
+function ok(){return model.enabled&&!model.paused&&effective()==='ready'}
+function substatus(){return model.enabled?(model.paused?'New alerts are muted.':detail[effective()]):'Switch on wrist alerts to resume.'}
+function title(t,back='home'){return '<div class="bar">'+ico('go:'+back,'down','Back','icon back')+'<h2 class="title">'+t+'</h2></div>'}
+
+function home(i){
+  const m=model,active=m.order;
+  const rows=active.map(j=>btn('edit:'+j,app(j)+'<span class="grow">'+apps[j]+
+    '<span class="sub">'+patterns[m.allow[j]]+'</span></span>'+(m.allow[j]?pulses(m.allow[j]):'<span class="pulses" aria-hidden="true">–</span>')+
+    ic('down').replace('<svg ','<svg class="chev" '),'row','aria-label="'+apps[j]+', '+patterns[m.allow[j]]+', edit pattern"')).join('');
+  const head='<div class="bar"><h2 class="title">'+ic('logo')+'AirQ</h2>'+ico('go:settings','settings','Settings')+'</div>';
+  const hero='<div class="hero"><div class="entry">'+
+    btn('go:device','<span>Fitbit Air '+ic('down')+'</span><strong>'+status()+'</strong>','statusLink')+
+    btn('enable',sw(m.enabled),'power','role="switch" aria-label="Wrist alerts" aria-checked="'+m.enabled+'"')+
+    '</div>'+waves[i][+(ok()&&m.allow.some(Boolean))]+'</div>';
+  const list='<div class="rulehead"><span class="label">App alerts</span>'+btn('go:apps',ic('add')+'Apps','sm')+'</div>'+
+    '<div class="group apps">'+(rows||btn('go:apps','Choose an app','row'))+'</div>';
+  const quiet=group(row('go:quiet','moon','Quiet hours',m.schedule?m.times.join(' – ')+(m.days.every(Boolean)?' · Daily':' · Custom'):'Schedule off'));
+  const buttons=btn(m.paused?'resume':'go:pause',ic(m.paused?'play':'pause')+(m.paused?'Resume':'Pause'),'secondary')+
+    btn('go:test',ic('vibrate')+'Test alert','action');
+  return head+hero+list+'<div class="foot">'+quiet+'<div class="pair">'+buttons+'</div></div>'
+}
+function preview(n,feedback){return '<div class="preview">'+(n?pulses(n,feedback==='played'):'<strong>Off</strong>')+'<span class="sub">'+(feedback==='played'?'Visual preview only':feedback||patterns[n])+'</span></div>'}
+function display(i){
+let m=model, n=m.allow[m.app],f=m.feedback;
+switch(page){
+case 'home':return home(i);
+case 'pattern':return title(apps[m.app],m.prior)+preview(m.draft,f)+'<span class="label">Pattern</span>'+group(patterns.map((p,j)=>btn('draft:'+j,pulses(j)+'<span class="grow">'+p+'</span><span class="radio"></span>','row option '+(m.draft===j?'active':''),'aria-pressed="'+(m.draft===j)+'"')).join(''))+'<span class="sub">Rhythm only. Strength stays the same.</span><div class="foot"><div class="pair">'+btn('play',ic('play')+'Preview','secondary',m.draft?'':'disabled')+btn('save','Save','action')+'</div></div>';
+case 'apps':return title('Choose apps')+'<p>Personal apps only. Tap to edit.</p>'+group(apps.map((a,j)=>btn('edit:'+j,app(j)+'<span class="grow">'+a+'<span class="sub">'+patterns[m.allow[j]]+'</span></span>'+(m.allow[j]?ic('tick'):ic('add')),'row')).join(''))+'<div class="foot">'+btn('go:home','Done','action')+'</div>';
+case 'quiet':return title('Quiet hours')+group(toggle('sched','Use schedule',m.temp.schedule))+'<span class="label">Start days</span><div class="quietday">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,j)=>btn('day:'+j,d[0],m.temp.days[j]?'active':'','aria-label="'+d+'" aria-pressed="'+!!m.temp.days[j]+'"')).join('')+'</div><div class="pair">'+m.temp.times.map((t,j)=>'<label class="label">'+['From','Until'][j]+'<input aria-label="'+['From','Until'][j]+'" type="time" data-time="'+j+'" value="'+t+'"></label>').join('')+'</div><span class="sub">Overnight ends the next day. Local time.</span>'+group(toggle('follow','Follow DND',m.temp.follow,'Includes Sleep when it turns on DND.'))+'<div class="notice">'+(f||'Calls stay quiet too. No replay.')+'</div><div class="foot">'+btn('savequiet','Save','action')+'</div>';
+case 'pause':return title('Pause alerts')+'<p>Resume at any time.</p>'+group(['30 minutes','1 hour','until morning','until resumed'].map((s,j)=>row('until:'+j,j===2?'moon':'pause',s[0].toUpperCase()+s.slice(1))).join(''))+'<div class="notice">Demo clock is fixed. Resume manually.</div>';
+case 'settings':return title('Settings')+group(row('go:device','band','My Fitbit Air',status())+toggle('enable','Wrist alerts',m.enabled)+row('go:quiet','moon','Quiet hours')+row(m.paused?'resume':'go:pause','pause',m.paused?'Resume alerts':'Pause alerts'))+group(row('go:apps','list','Choose apps')+row('go:setup','bt','Review setup'))+'<div class="notice">Personal profile only. No message text or health data.</div>';
+case 'device':return title('My Fitbit Air')+'<div class="device">'+ic(effective()==='away'?'off':'band')+'<h3>'+status()+'</h3></div><p>'+substatus()+'</p>'+group(row('go:setup','bt','Review setup','Paired Air only')+row('go:settings','settings','Settings'))+'<div class="notice">Choose Ready to simulate reconnecting.</div>';
+case 'test':return title('Test alert')+'<p>Choose an app to simulate.</p>'+group(apps.map((a,j)=>m.allow[j]?btn('choose:'+j,app(j)+'<span class="grow">'+a+'</span>'+pulses(m.allow[j])+'<span class="radio"></span>','row option '+(j===m.app?'active':'')):'').join(''))+preview(n,n?f:'Choose an app first')+'<div class="notice">'+(ok()?'Visual only. No vibration.':substatus())+'</div><div class="foot">'+(n?btn('simulate',ic('vibrate')+'Simulate alert','action'):btn('go:apps','Choose apps','action'))+'</div>';
+case 'setup':return setup(m)
+}}
+function setup(m){
+const step=m.step,blocked=['away','verify','denied','sync'].includes(state);
+return title('Setup')+'<span class="label">Step '+(step+1)+' of 3 · Simulation</span>'+[
+'<div class="device">'+ic('band')+'<h3>Choose your Air</h3></div><p>Keep your Google Health pairing. Confirm your Air.</p>'+(blocked?'<div class="notice">'+detail[state]+' Select Ready above to continue.</div>':group(btn('confirm',ic('bt')+'<span class="grow">Fitbit Air<span class="sub">Paired · Sample</span></span>'+(m.selected?ic('tick'):'<span class="radio"></span>'),'row','aria-pressed="'+m.selected+'"')))+'<div class="foot">'+btn('next','Confirm Air','action',!m.selected||blocked?'disabled':'')+'</div>',
+'<h3>Allow one app</h3><p>Android can share all notifications. AirQ skips other apps and work profiles.</p>'+group(apps.slice(0,4).map((a,j)=>btn('choose:'+j,app(j)+'<span class="grow">'+a+'</span><span class="radio"></span>','row option '+(j===m.app?'active':''))).join(''))+'<div class="foot">'+btn('next','Use '+apps[m.app],'action')+'</div>',
+'<h3>Try a double pulse</h3><p>Only '+apps[m.app]+' will be on.</p>'+preview(2,m.feedback)+'<div class="notice">'+(ok()?'Visual only. No vibration.':substatus())+'</div><div class="foot"><div class="pair">'+btn('simulate',ic('vibrate')+'Preview','secondary')+btn('finish','Finish','action',m.feedback==='played'&&ok()?'':'disabled')+'</div></div>'
+][step]}
+const pick=(key,opts,value,symbol)=>'<label class="sel">'+symbol+opts[value]+ic('down')+'<select data-pick="'+key+'" aria-label="'+(key==='screen'?'Screen':'Scenario')+'">'+Object.entries(opts).map(([v,s])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>';
+
+function phonePage(i){
+  const screen=display(i);
+  const barEnd=screen.indexOf('</div>')+6;
+  const footStart=screen.indexOf('<div class="foot">');
+  const end=footStart<0?screen.length:footStart;
+  return screen.slice(0,barEnd)+'<div class="scroll">'+screen.slice(barEnd,end)+'</div>'+screen.slice(end)
+}
+function designsView(){
+  const modes=['Day','Night'];
+  const left='<aside><h1>Wrist alerts</h1><p class="lead">Edit a pattern in either preview. Both themes stay in sync.</p>'+
+    '<div class="pickers"><div><strong>Screen</strong>'+pick('screen',screens,page,ic('phone'))+'</div>'+
+    '<div><strong>Scenario</strong>'+pick('state',states,state,'<span class="status" style="background:'+(state==='ready'?'#129575':'#cb622d')+'"></span>')+'</div></div>'+
+    '<div class="note">'+ic('info')+'<span>Simulation only. No device access. Reload to clear changes.</span></div></aside>';
+  const tabs='<div class="tabs">'+modes.map((mode,i)=>btn('focus:'+i,ic(i?'moon':'sun')+mode,focus===i?'on':'','aria-pressed="'+(focus===i)+'"')).join('')+'</div>';
+  const devices=modes.map((d,i)=>'<section aria-label="'+d+' preview" class="concept '+d.toLowerCase()+(focus===i?' chosen':'')+'">'+
+    '<h2 class="cap">'+ic(i?'moon':'sun')+d+'</h2><div class="phone"><div class="display">'+
+    system.replace('09:41',state==='night'?'01:41':'09:41')+'<div class="page '+page+'">'+phonePage(i)+'</div>'+
+    '<span class="handle"></span></div></div></section>').join('');
+  return '<div class="studio">'+left+'<div>'+tabs+'<div class="stage">'+devices+'</div></div></div>'
+}
+function architecture(){return '<section class="doc"><h1>From alert to wrist</h1><p class="lead">The proposed Android app runs locally. Its Kotlin foundation handles decisions using synthetic inputs. Android services and tracker commands are future work.</p><div class="docgrid">'+[
+['bell','Choose the alert','The Android listener would discard other profiles and apps first. Only a fresh alert from an enabled rule can proceed. Ignore summaries, ordinary ongoing posts and silent updates.'],
+['moon','Check for silence','Check the local schedule, pause and Android Do Not Disturb before delivery and between pulses. A missing policy state keeps the Air quiet.'],
+['lock','Verify one device','Match the explicit association to an existing Bluetooth LE bond. Require an already connected, encrypted link. If identity is uncertain, stop without scanning for a substitute.'],
+['vibrate','Send and release','Use a single operation, skip busy periods and verify the original strength. Release the app’s client for Google Health. An uncertain result blocks automatic retries.']
+].map(([k,h,t])=>'<article>'+ic(k)+'<h2>'+h+'</h2><p>'+t+'</p></article>').join('')+'</div><h2>What still needs proving</h2><p>Address continuity, first-pulse delay, battery impact and Google Health sync require separate, authorised testing. None of those properties can be measured by this browser demo.</p><div class="end">'+btn('section:Design','Back to design','soft')+'</div></section>'}
+
+function render(){
+  const current=document.activeElement,prev=current?.dataset?.do,loc=current?.closest('.concept')?.getAttribute('aria-label'),pickKey=current?.dataset?.pick;
+  const offsets=Array.from(document.querySelectorAll('.page.'+page+' .scroll'),e=>e.scrollTop);
+  $('#root').innerHTML='<header><div class="brand"><span class="logo">'+ic('logo')+'</span>AirQ<em>Design studio</em></div>'+
+    '<nav aria-label="Project">'+['Design','Architecture'].map(s=>btn('section:'+s,s,section===s?'on':'',section===s?'aria-current="page"':'')).join('')+'</nav>'+
+    btn('reset',ic('reset')+'<span>Reset</span>','soft','aria-label="Reset"')+'</header><main>'+(section==='Design'?designsView():architecture())+'</main>';
+  document.querySelectorAll('.scroll').forEach((el,i)=>el.scrollTop=offsets[i]||0);
+  if(pickKey)$('[data-pick="'+pickKey+'"]')?.focus({preventScroll:true});
+  else if(prev){
+    const scope=loc?$('.concept[aria-label="'+loc+'"]'):document;
+    let target=scope?.querySelector('[data-do="'+prev+'"]');
+    if(!target&&loc)target=scope?.querySelector('.bar button');
+    target?.focus({preventScroll:true})
+  }
+}
+function go(p){
+let m=model;m.feedback='';if(p==='pattern'){m.draft=m.allow[m.app];m.prior=page==='apps'?'apps':'home'}
+if(p==='test'&&!m.allow[m.app])m.app=Math.max(0,m.allow.findIndex(Boolean));
+if(p==='quiet')m.temp={schedule:m.schedule,days:[...m.days],times:[...m.times],follow:m.follow};
+if(p==='setup'){m.step=0;m.selected=false;m.app=0}
+page=p}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.time!==undefined){model.temp.times[+el.dataset.time]=el.value;document.querySelectorAll('[data-time="'+el.dataset.time+'"]').forEach(x=>x.value=el.value);return}
+if(el.dataset.pick==='screen')go(el.value);else if(el.dataset.pick==='state'){state=el.value;model.feedback='';model.selected=false;if(page==='setup')model.step=0}else return;
+render()});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-do]');if(!el||el.disabled)return;
+let [a,v]=el.dataset.do.split(':'),j=+v,m=model;
+switch(a){
+case 'reset':model=base();page='home';section='Design';state='ready';break;
+case 'section':section=v;break;
+case 'focus':focus=j;break;
+case 'go':go(v);break;
+case 'enable':m.enabled=!m.enabled;break;
+case 'edit':m.app=j;go('pattern');break;
+case 'draft':m.draft=j;m.feedback='';break;
+case 'save':m.allow[m.app]=m.draft;if(m.draft&&!m.order.includes(m.app))m.order.push(m.app);go(m.prior);break;
+case 'play':m.feedback='played';break;
+case 'day':m.temp.days[j]=1-m.temp.days[j];m.feedback='';break;
+case 'sched':m.temp.schedule=!m.temp.schedule;m.feedback='';break;
+case 'follow':m.temp.follow=!m.temp.follow;break;
+case 'savequiet':if(m.temp.schedule&&(!m.temp.days.includes(1)||m.temp.times.includes('')||m.temp.times[0]===m.temp.times[1])){m.feedback='Check days and times.';break}Object.assign(m,m.temp);go('home');break;
+case 'until':m.paused=['30 min','1 hour','Morning','Manual'][j];go('home');break;
+case 'resume':m.paused='';go('home');break;
+case 'choose':m.app=j;m.feedback='';break;
+case 'simulate':m.feedback=ok()&&(page==='setup'||m.allow[m.app])?'played':'Skipped · '+status();break;
+case 'confirm':m.selected=!m.selected;break;
+case 'next':if(!m.selected||m.step>=2||['away','verify','denied','sync'].includes(state))return;m.step++;m.feedback='';break;
+case 'finish':if(m.feedback==='played'&&m.selected&&ok()){m.order=[m.app];m.allow=m.allow.map((_,k)=>k===m.app?2:0);go('home')}break;
+}
+render();$('#live').textContent=model.feedback==='played'?'Visual rhythm preview':model.feedback||screens[page]||page
+});render();
+</script></body></html>

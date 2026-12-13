@@ -1,0 +1,26 @@
+# 0001 · Permit only an existing, resolved peer
+
+**Proposed for device integration. Enforced at the simulation boundary.**
+
+Google Health retains the pairing. Require explicit confirmation of one existing system bond and corresponding app association. Persist its local selection and generation in private non-transferable storage. No automatic setup selection. Remove eligibility on unpair, replacement, app disassociation or uncertain continuity. Re-enrol manually.
+
+The future adapter must get the current association for this app, require the expected BLE bond and an already connected encrypted link for the same resolved device. On Android 17 assess transport-specific getBondStatus and getEncryptionStatus. Do not initiate a physical connection to discover which device answered. Do not invoke discovery, select by name, RSSI, model, MAC alone or enumerate and open GATT clients on other connections. At most open the app's own client for the positively identified existing link. Check for lost presence immediately before any attach and verify the resulting peer again. If platform races cannot be guarded adequately, disable the transport.
+
+The core represents the independently checked association, bond, connection and encryption observations with the same process-local PeerHandle. The adapter must resolve all evidence first. Constructing the same handle for every observation by default defeats the design. Rebuild handles only after revalidation. A matching association ID is not proof of identity or of ownership of a particular Google account.
+
+Android may resolve bonded private-address rotation. A normal application cannot assume access to the privileged identity address, infer continuity itself, or assume the tracker implements newer system trust pairing. Conflicting or missing evidence blocks all action. No automatic reassociation.
+
+No supported public wrist-alert API has been established. A candidate third-party adapter must demonstrate that peer, Google Health contention, cancellation, setting verification and clean handover can be checked at the relevant points. In particular the prototype currently requires an idle signal before acquiring a lease. If that signal cannot safely be established, the current design remains unavailable. A possible future change would split a verified passive observation from an exclusive writing lease. That requires a new decision record and tests. Do not report IDLE when the state is unknown.
+
+Any adapter must honour the guard before every haptic operation and enforce bounded waits. An in-flight command may finish during a change of policy. Do not force extra pulses or repeat an ambiguous request. Where a setting was changed, safe same-device restoration may be needed even after cancellation. Prevent transport access after identity loss and retain a durable hold for manual review. The boolean Journal is only a contract for a crash barrier. A real implementation also needs a recovery procedure and, where necessary, a device-bound record of the original setting. No silent auto-clear.
+
+**Cost.** Fewer opportunities for delivery and possible missed alerts while Google Health is unavailable. A successful protocol response cannot establish whether a vibration was felt. If the constraints prove incompatible with the Air, retain the existing solution.
+
+## Evidence and prior art
+
+- [Companion pairing](https://developer.android.com/develop/connectivity/bluetooth/companion-device-pairing), [association and presence](https://developer.android.com/reference/android/companion/CompanionDeviceManager), [BluetoothDevice API](https://developer.android.com/reference/android/bluetooth/BluetoothDevice).
+- [AirBridge v1.3.5 selection](https://github.com/ashu-sa/AirBridge/blob/v1.3.5/app/src/main/java/com/vibebridge/fitbit/ble/BandDiscoveryPolicy.kt) and [BitGatt v0.9.11 enumeration](https://github.com/Google-Health-API/bitgatt/blob/v0.9.11/src/main/java/com/fitbit/bluetooth/fbgatt/AddKnownDevicesRunnable.java). Public code distinguishes picker discovery, saved-address delivery and extra client initialisation on already connected peers. This does not establish that a nearby stranger received a haptic command.
+- [paceaitian v10014](https://github.com/paceaitian/fitbit-air-notification-bridge/tree/6fec57fafc68e03904f49d823248e38b07a54478) and [Air Signals 0.7](https://github.com/yashsharan0805/air-signals/tree/2ddaa5210362cca3e092b6c51e94eba4fa65ef07) illustrate short sessions, coalescing and release trade-offs.
+- [fitbit_air Kotlin core at 55b2622a](https://github.com/ThoreKoritzius/fitbit-air/blob/55b2622ac7e619d6c2a8ad03e150db3bbc78d095/android/core/README.md), [target selection](https://github.com/ThoreKoritzius/fitbit-air/blob/55b2622ac7e619d6c2a8ad03e150db3bbc78d095/android/core/src/main/kotlin/dev/airpulse/fitbit_air/FitbitAirClient.kt#L2169-L2180) and [third-party notices](https://github.com/ThoreKoritzius/fitbit-air/blob/55b2622ac7e619d6c2a8ad03e150db3bbc78d095/THIRD_PARTY_NOTICES.md). Candidate only. A null target allows a name fallback. Reject such paths and inspect internal reconnects, retries and logs. No transport code or binaries have been imported.
+
+Community reports are not device certification.

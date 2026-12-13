@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.kt text
+*.sh text
+*.jar binary
+*.bat text eol=crlf
