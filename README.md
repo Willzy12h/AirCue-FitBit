@@ -2,7 +2,7 @@
 
 A personal Android wrist-alert companion for one explicitly selected Fitbit Air. This independent project has no affiliation with Google or Fitbit.
 
-**0.2.0 · Design and simulation.** There is no APK or native Android project yet. This repository contains a self-contained design studio and a separate, executable Kotlin/JVM policy core. Neither can communicate with a wearable. The only transport implementation is a test double.
+**0.2.0 · Design and simulation.** The default branch contains no APK or Android app. An Android preview lives on a separate branch. This repository contains a self-contained design studio and a separate, executable Kotlin/JVM policy core. Neither can communicate with a wearable. The only transport implementation is a test double.
 
 ## Start here
 
@@ -10,6 +10,7 @@ A personal Android wrist-alert companion for one explicitly selected Fitbit Air.
 - Try **Setup**, select the sample band, choose one app, simulate the double pulse and finish. Change a rule, try **Out of range**, send an alert, return to **Ready** and try a fresh alert.
 - Review [design decisions](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [identity and handover](docs/decisions/0001-existing-link.md) and [validation gates](docs/VALIDATION.md).
 - For development, read [AGENTS.md](AGENTS.md) and [the next milestone](docs/HANDOVER.md). See [the contribution guide](docs/GITHUB.md) before opening a pull request.
+- See [security checks](docs/SECURITY-CHECKS.md) for dependency monitoring, update review and pre-release checks.
 
 ## Reproduce the checks
 

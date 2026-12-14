@@ -4,3 +4,9 @@
 - **Studio.** Node 24.24.0 rendered nine screens in seven states in both themes, producing 126 combinations. Additional assertions check setup, explicit selection, cancellation, invalid schedules, app order, new alerts after reconnect, suppression and navigation. These use a document stub.
 - **Browser.** Compared the Home button positions across seven states in desktop Chromium and checked a keyboard pattern change, visual preview and save. Reviewed phone-width frames of 320, 360 and 412 CSS pixels in the same browser, including Night, quiet hours, patterns and setup. This is a browser layout check. A native phone, mobile browser and accessibility audit remain outstanding.
 - **Hardware.** No Android service, real notification access, health record, BLE operation, Google Health contention, battery test or measured wrist response. The simulated lease is the only transport.
+
+## Security monitor · 14 December 2026
+
+- At simulator revision `460fbd7`, the existing 64 Kotlin cases and 126 theme and state combinations passed. The monitor passed 19 offline tests, including simulated advisory matches, timeouts, missing coverage, stale locks, linked files, unsupported dates, exclusion drift, a missing Android checkout and high-severity SARIF. Actionlint 1.7.12 passed both new workflows.
+- The five preview files at `02fd3bb` yielded 336 verified Android versions including 100 on the app release runtime graph. OSV-Scanner 2.7.1 accounted for 621 distinct Maven versions across all scopes after deduplication. Nine additional source, Action and native queries returned no matches at review. The upstream comparison covered six GitHub advisory feeds and the TLS bulletin history. See [coverage limits](SECURITY-CHECKS.md).
+- The pre-release check refused the simulator as intended. No Android build, signing, package distribution, tracker or phone tests were part of this change. Hosted run outcomes are recorded in GitHub Actions.

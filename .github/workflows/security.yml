@@ -1,0 +1,63 @@
+name: Dependency security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * *'
+    - cron: '43 6 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Check public dependency inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check pins and test safeguards with synthetic data
+        run: |
+          bash scripts/check-pins.sh
+          python3 -B scripts/test_security_monitor.py
+      # Read only the Gradle catalog, locks and checksum metadata from the preview. Never execute that checkout.
+      - name: Get Android preview metadata while main contains the simulation
+        if: hashFiles('android/app/gradle.lockfile') == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: feature/airq-native-preview
+          path: .airq-preview
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /android/app/gradle.lockfile
+            /android/fixture/gradle.lockfile
+            /android/settings-gradle.lockfile
+            /android/gradle/verification-metadata.xml
+            /android/gradle/libs.versions.toml
+      - name: Check advisory coverage, exact versions and support dates
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          args=(--preview .airq-preview)
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then args+=(--upstream); fi
+          if [[ "$SCHEDULE" == '43 6 1 * *' || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            args+=(--monthly)
+          fi
+          python3 -Bu scripts/security_monitor.py "${args[@]}" | tee "$RUNNER_TEMP/airq-results.txt"
+      - name: Summarise verified coverage
+        if: always()
+        run: |
+          {
+            echo '## Dependency security'
+            echo 'Check the job conclusion and annotations before using these counts.'
+            if [[ -f "$RUNNER_TEMP/airq-results.txt" ]]; then
+              grep -E '^(Android input|Components by scope|Verified OSV-Scanner|Checked [0-9]+|Mbed TLS [0-9]+|Lifecycle review|No matches returned)' "$RUNNER_TEMP/airq-results.txt" || true
+            fi
+            echo 'See docs/SECURITY-CHECKS.md for manual review and coverage limits.'
+          } >> "$GITHUB_STEP_SUMMARY"

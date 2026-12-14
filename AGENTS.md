@@ -20,6 +20,8 @@
 
 Owner preference is the latest secure, stable, compatible version wherever possible. Read docs/TOOLCHAIN.md. Keep Gradle 9.9.4 or a newer reviewed patch. Recheck upstream release notes, compatibility tables and advisories before every tooling change and initial Android build. Never silently fall back to a vulnerable version or disable verification. Pin actions by full SHA, verify tool downloads, review changes to checksums, scan direct, transitive and native dependencies and record coverage gaps. Do not auto-merge dependency changes or claim zero vulnerabilities.
 
+Read [security checks](docs/SECURITY-CHECKS.md) before a dependency, workflow or release change. Run `python3 -B scripts/test_security_monitor.py` and check the live inventory. Review updated upstream notices before changing fingerprints. Require release gates from the actual Android checkout. Keep preview dependencies and the native experiment distinct from shipping code. Never auto-merge fixes or add signing credentials to CI.
+
 ## Working agreement
 
 Add a failing case for changed behaviour, make the smallest coherent change and run bash scripts/check-pins.sh followed by ./gradlew --warning-mode=fail check. For UI work, inspect both themes in both narrow and wide layouts. Verify disabled states, cancellation and keyboard navigation. Update design notes when a screen changes. Record consequential choices under docs/decisions. Refresh docs/HANDOVER.md and docs/VERIFICATION.md with test evidence and remaining limits.
