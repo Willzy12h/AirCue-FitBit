@@ -130,6 +130,7 @@ data class TestResult(val output: Output, val outcome: Outcome, val capability: 
 class Engine(private val app: AirQ) {
     private val worker = Executors.newSingleThreadExecutor()
     private val occupied = AtomicBoolean()
+    private val testing = AtomicBoolean()
     private val epoch = AtomicLong(1)
     private val events = AtomicLong()
     private val direct = DirectAlert(app)
@@ -146,6 +147,9 @@ class Engine(private val app: AirQ) {
 
     @Synchronized fun clearCounts() { counts.value = Totals() }
     fun clearResult() { test.value = null }
+    fun cancelTest() {
+        if (testing.get()) invalidate() else clearResult()
+    }
     fun invalidate() {
         epoch.incrementAndGet()
         clearResult()
@@ -196,6 +200,7 @@ class Engine(private val app: AirQ) {
             else remember(Outcome.BUSY)
             return
         }
+        testing.set(manual)
         running.value = true
         if (manual) clearResult()
         val id = events.incrementAndGet()
@@ -210,8 +215,9 @@ class Engine(private val app: AirQ) {
                 else if (!manual) remember(Outcome.UNAVAILABLE)
             } finally {
                 holding.value = app.recovery.blocked
-                occupied.set(false)
+                testing.set(false)
                 running.value = false
+                occupied.set(false)
             }
         }
     }

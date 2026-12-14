@@ -203,14 +203,22 @@ private class StandardSession(
 ) : BluetoothGattCallback(), Lease {
     private enum class Step { CONNECTED, SERVICES, SENT, FAILED }
     private val steps = LinkedBlockingQueue<Step>(8)
+    @Volatile private var linkLost = false
     private val deadline = SystemClock.elapsedRealtime() + 5_000
     private var gatt: BluetoothGatt? = null
     private var characteristic: BluetoothGattCharacteristic? = null
     override val peer = selection.binding
 
     override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-        steps.offer(if (gatt.device == target && status == BluetoothGatt.GATT_SUCCESS &&
-            newState == BluetoothProfile.STATE_CONNECTED) Step.CONNECTED else Step.FAILED)
+        val linked = gatt.device == target && status == BluetoothGatt.GATT_SUCCESS &&
+            newState == BluetoothProfile.STATE_CONNECTED
+        if (!linked) linkLost = true
+        steps.offer(if (linked && !linkLost) Step.CONNECTED else Step.FAILED)
+    }
+
+    override fun onServiceChanged(gatt: BluetoothGatt) {
+        linkLost = true
+        steps.offer(Step.FAILED)
     }
 
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
@@ -227,7 +235,7 @@ private class StandardSession(
         return ms > 0 && steps.poll(ms, TimeUnit.MILLISECONDS) == step
     }
 
-    private fun sameLink() = app.checkBand(selection).device == target
+    private fun sameLink() = !linkLost && app.checkBand(selection).device == target && !linkLost
 
     @RequiresPermission(CONNECT)
     fun prepare(): Capability {

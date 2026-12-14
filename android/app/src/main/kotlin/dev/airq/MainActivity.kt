@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +101,8 @@ private data class DeviceState(
 )
 
 private fun AirQ.deviceState() = DeviceState(
-    checkBand(current.selection).state, listenerGranted(), bridgeChannelOn(), hasBluetooth(),
+    if (current.output == Output.PHONE || current.output == Output.NONE) Presence.NONE else checkBand(current.selection).state,
+    listenerGranted(), current.output == Output.BRIDGE && bridgeChannelOn(), hasBluetooth(),
     if (current.output == Output.BRIDGE) partner() else Partner.NONE, dnd()
 )
 
@@ -165,8 +167,12 @@ private fun Config.issue(device: DeviceState): String? = when {
         refresh()
         if (!it) message("Access remains off")
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (page == Page.TEST) app.engine.cancelTest()
+    }
     fun go(next: Page) {
-        if (next == Page.TEST || page == Page.TEST) app.engine.clearResult()
+        if (page == Page.TEST) app.engine.cancelTest()
+        if (next == Page.TEST) app.engine.clearResult()
         if (page == Page.BAND && waiting) {
             waiting = false
             associationRequest++
@@ -389,8 +395,8 @@ private fun Config.issue(device: DeviceState): String? = when {
         c.output == Output.NONE -> Page.DEVICE
         c.output != Output.PHONE && device.band != Presence.READY -> Page.BAND
         issue != null -> Page.DEVICE
-        !device.grant || !listener -> Page.ACCESS
         c.rules.none { it.pattern != null } -> Page.APPS
+        !device.grant || !listener -> Page.ACCESS
         !c.confirmed -> Page.TEST
         else -> Page.DEVICE
     }
@@ -446,7 +452,7 @@ private fun Config.issue(device: DeviceState): String? = when {
                     Output.BRIDGE -> "Fitbit Air · Bridge"
                 }, reason, c.enabled, reason == "Alerts active", { go(homeInfo) }, ::toggle)
                 if (broken) Note("AirQ couldn’t read or save settings. Alerts are off.")
-                else if (!c.confirmed || issue != null || hold && c.output != Output.PHONE || !device.grant || !listener) {
+                else if (!c.confirmed) {
                     Panel { Choice(steps.first, steps.second, IconPath.Band) { go(homeInfo) } }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -472,8 +478,14 @@ private fun Config.issue(device: DeviceState): String? = when {
                     }
                 }
                 if (c.output != Output.PHONE && c.output != Output.NONE) {
-                    Panel { Choice("Google Health", if (syncLeft > 0) "Sync break active" else "Pause for sync",
-                        IconPath.Sync) { go(Page.SYNC) } }
+                    Panel {
+                        if (c.confirmed && (issue != null || hold || !device.grant || !listener)) {
+                            Choice(steps.first, steps.second, IconPath.Info) { go(homeInfo) }
+                            RuleLine()
+                        }
+                        Choice("Google Health", if (syncLeft > 0) "Sync break active" else "Pause for sync",
+                            IconPath.Sync) { go(Page.SYNC) }
+                    }
                 }
             }
             Page.SETTINGS -> {
@@ -506,7 +518,7 @@ private fun Config.issue(device: DeviceState): String? = when {
             Page.DEVICE -> {
                 Section("Where to alert")
                 Panel {
-                    Choice("Direct Bluetooth", "Requires standard alert support.", IconPath.Bt, c.output == Output.DIRECT) {
+                    Choice("Direct Bluetooth", "Check standard alert support.", IconPath.Bt, c.output == Output.DIRECT) {
                         choose(Output.DIRECT)
                     }
                     Choice("Via a bridge", "AirBridge Full or Air Relay.", IconPath.Band, c.output == Output.BRIDGE) {
@@ -527,7 +539,7 @@ private fun Config.issue(device: DeviceState): String? = when {
                 }
                 if (c.output == Output.BRIDGE) {
                     val partner = device.partner
-                    Note("AirQ posts a pattern name for 5 seconds. Other notification readers may see it. Keep the channel at default importance with sound and vibration off.")
+                    Note("Other notification readers may see the pattern name for 5 seconds. Keep default importance, sound and vibration off.")
                     Panel {
                         Choice(partner.label, "Review bridge access", IconPath.Bell) {
                             open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -542,7 +554,7 @@ private fun Config.issue(device: DeviceState): String? = when {
                     }
                     if (partner == Partner.AIRBRIDGE || partner == Partner.RELAY) {
                         Hint(if (partner == Partner.AIRBRIDGE)
-                            "In AirBridge Full select only AirQ for these alerts. AirBridge uses one pattern for AirQ and controls its own Bluetooth link."
+                            "Select AirQ in AirBridge Full. It uses one pattern and manages its own Bluetooth link."
                         else "In Air Relay select AirQ. Use Single, Double, Triple or Spaced as keywords. Choose your own alert for each.")
                         Hint("Turn off overlapping rules. AirQ cannot inspect or stop the bridge’s own connection.")
                         Action("Open " + partner.label, primary = false) {
@@ -659,7 +671,7 @@ private fun Config.issue(device: DeviceState): String? = when {
             }
             Page.SYNC -> {
                 Section("Give sync time")
-                Hint("AirQ stops new alerts, releases its own client and opens Google Health. Pull down to refresh there.")
+                Hint("Pause alerts and open Google Health. Pull down there to refresh.")
                 Panel {
                     Choice("5 minutes", icon = IconPath.Sync) { sync(300_000L) }
                     RuleLine()
@@ -668,7 +680,7 @@ private fun Config.issue(device: DeviceState): String? = when {
                     Choice("30 minutes", icon = IconPath.Sync) { sync(1_800_000L) }
                 }
                 if (syncLeft > 0) Action("End sync break") { app.edit { it.copy(sync = Silence.none) }; go(Page.HOME) }
-                Note("AirQ can’t see Google Health’s sync progress or control another bridge. No missed alerts are replayed.")
+                Note("AirQ releases its own connection. It can’t see sync progress or stop another bridge. Missed alerts stay silent.")
                 if (device.partner == Partner.AIRBRIDGE)
                     Hint("AirBridge Full also has Open companion app. Use it to pause that bridge separately.")
             }
@@ -794,11 +806,13 @@ private fun Config.issue(device: DeviceState): String? = when {
 @Composable private fun EditWindow(current: Schedule?, save: (Schedule) -> Unit, remove: (() -> Unit)?) {
     val context = LocalContext.current
     val initial = current ?: Schedule()
+    val pickerTheme = if (isNight) android.R.style.Theme_Material_Dialog_Alert
+        else android.R.style.Theme_Material_Light_Dialog_Alert
     var mask by rememberSaveable { mutableIntStateOf(initial.mask) }
     var start by rememberSaveable { mutableIntStateOf(initial.from) }
     var end by rememberSaveable { mutableIntStateOf(initial.until) }
     fun choose(time: Int, set: (Int) -> Unit) {
-        TimePickerDialog(context, { _, hour, minute -> set(hour * 60 + minute) }, time / 60, time % 60,
+        TimePickerDialog(context, pickerTheme, { _, hour, minute -> set(hour * 60 + minute) }, time / 60, time % 60,
             android.text.format.DateFormat.is24HourFormat(context)).show()
     }
     Section("Start days")

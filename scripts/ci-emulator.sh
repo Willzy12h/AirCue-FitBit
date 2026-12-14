@@ -28,6 +28,11 @@ done
 echo "Synthetic Android tests using $image"
 sdkmanager --install --channel=0 emulator "$image" > "$RUNNER_TEMP/airq-image.txt"
 echo no | avdmanager create avd -k "$image" -n AirQSynthetic -d pixel_6
+# Force a usable writable /data image, independent of the hardware profile default.
+avd_config="$ANDROID_AVD_HOME/AirQSynthetic.avd/config.ini"
+sed -i '/^disk.dataPartition.size[ ]*=/d' "$avd_config"
+echo 'disk.dataPartition.size=6G' >> "$avd_config"
+df -h "$ANDROID_AVD_HOME"
 emulator @AirQSynthetic -port 5556 -no-audio -no-window -no-boot-anim -no-snapshot \
   -gpu swiftshader -memory 2560 -no-metrics > "$RUNNER_TEMP/airq-boot.txt" 2>&1 &
 pid=$!
@@ -40,4 +45,18 @@ for i in $(seq 1 120); do
   sleep 2
 done
 [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
-python3 scripts/emu-check.py
+# sys.boot_completed can precede user storage, the package service and the unlock broadcast.
+for i in $(seq 1 60); do
+  if adb -s "$ANDROID_SERIAL" shell cmd user is-user-unlocked 0 | grep -q true &&
+     adb -s "$ANDROID_SERIAL" shell pm path android | grep -q '^package:' &&
+     adb -s "$ANDROID_SERIAL" shell df -k /data | awk 'NR == 2 && $4 > 524288 {ok=1} END {exit !ok}'; then
+    adb -s "$ANDROID_SERIAL" shell df -h /data
+    sleep 8
+    python3 scripts/emu-check.py
+    exit 0
+  fi
+  sleep 2
+done
+adb -s "$ANDROID_SERIAL" shell df -h /data
+echo "Emulator storage unavailable"
+exit 1

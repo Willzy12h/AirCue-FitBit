@@ -5,6 +5,7 @@ import airq.pulses
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -36,7 +37,7 @@ private val day = lightColorScheme(
     surfaceVariant = Color(0xFFFFEBE1), onSurfaceVariant = Color(0xFF705E56),
     primary = Color(0xFFC63822), onPrimary = Color.White,
     primaryContainer = Color(0xFFFFE3D7), onPrimaryContainer = Color(0xFF8A2718),
-    secondary = Color(0xFFC63822), secondaryContainer = Color(0xFFFFE3D7),
+    secondary = Color(0xFFC63822), secondaryContainer = Color(0xFFFFE3D7), onSecondaryContainer = Color(0xFF8A2718),
     surfaceContainerHigh = Color.White, outlineVariant = Color(0xFFF0E4DB)
 )
 private val night = darkColorScheme(
@@ -45,7 +46,7 @@ private val night = darkColorScheme(
     surfaceVariant = Color(0xFF173E38), onSurfaceVariant = Color(0xFFA5C1BB),
     primary = Color(0xFF63EDC6), onPrimary = Color(0xFF062923),
     primaryContainer = Color(0xFF173E38), onPrimaryContainer = Color(0xFF97FADB),
-    secondary = Color(0xFF63EDC6), secondaryContainer = Color(0xFF173E38),
+    secondary = Color(0xFF63EDC6), secondaryContainer = Color(0xFF173E38), onSecondaryContainer = Color(0xFF97FADB),
     surfaceContainerHigh = Color(0xFF102A2A), outlineVariant = Color(0xFF24423F)
 )
 
@@ -140,7 +141,9 @@ enum class IconPath(val path: String) {
     click: () -> Unit
 ) {
     Row(Modifier.fillMaxWidth().background(if (selected == true) ink.primaryContainer else Color.Transparent)
-        .clickable(role = Role.Button, onClick = click).heightIn(min = 56.dp).padding(horizontal = 15.dp, vertical = 11.dp),
+        .then(if (selected == null) Modifier.clickable(role = Role.Button, onClick = click)
+            else Modifier.selectable(selected, role = Role.RadioButton, onClick = click))
+        .heightIn(min = 56.dp).padding(horizontal = 15.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Glyph(icon)
         lead?.invoke()

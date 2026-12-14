@@ -39,9 +39,9 @@ def launch():
 def nodes():
     for _ in range(3):
         try:
-            shell("rm", "-f", "/sdcard/airq-synthetic-layout.xml")
-            shell("uiautomator", "dump", "/sdcard/airq-synthetic-layout.xml")
-            xml = adb("exec-out", "cat", "/sdcard/airq-synthetic-layout.xml")
+            shell("rm", "-f", "/data/local/tmp/airq-synthetic-layout.xml")
+            shell("uiautomator", "dump", "/data/local/tmp/airq-synthetic-layout.xml")
+            xml = adb("exec-out", "cat", "/data/local/tmp/airq-synthetic-layout.xml")
             root = ET.fromstring(xml[xml.index("<?xml"):xml.index("</hierarchy>") + len("</hierarchy>")])
             return [el.attrib for el in root.iter("node") if el.get("package") == app]
         except (ValueError, ET.ParseError, subprocess.CalledProcessError):
@@ -113,16 +113,17 @@ def home_from_checks():
 def run():
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
-    shell("wm", "size", "1080x2280")
-    shell("wm", "density", 420)
-    for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
-        shell("settings", "put", "global", key, 0)
-    shell("settings", "put", "system", "screen_off_timeout", 900000)
     for module in ("fixture", "app"):
         apk = f"android/{module}/build/outputs/apk/debug/{module}-debug.apk"
         if "Success" not in adb("install", "-t", apk):
             raise RuntimeError("Test installation failed")
     shell("pm", "grant", sample, "android.permission.POST_NOTIFICATIONS")
+    shell("wm", "size", "1080x2280")
+    shell("wm", "density", 420)
+    for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+        shell("settings", "put", "global", key, 0)
+    shell("settings", "put", "system", "screen_off_timeout", 900000)
+    time.sleep(2)
     launch()
     find("Set up AirQ", tries=7)
     screen("01-start")
