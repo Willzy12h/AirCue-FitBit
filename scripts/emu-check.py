@@ -39,7 +39,9 @@ def launch():
 def nodes():
     for _ in range(3):
         try:
-            xml = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+            shell("rm", "-f", "/sdcard/airq-synthetic-layout.xml")
+            shell("uiautomator", "dump", "/sdcard/airq-synthetic-layout.xml")
+            xml = adb("exec-out", "cat", "/sdcard/airq-synthetic-layout.xml")
             root = ET.fromstring(xml[xml.index("<?xml"):xml.index("</hierarchy>") + len("</hierarchy>")])
             return [el.attrib for el in root.iter("node") if el.get("package") == app]
         except (ValueError, ET.ParseError, subprocess.CalledProcessError):
@@ -231,4 +233,10 @@ except Exception:
         screen("failure")
     except Exception:
         pass
+    errors = shell("logcat", "-b", "crash", "-d", "-t", "80")
+    for line in errors.splitlines():
+        if "at dev.airq." in line:
+            print(line[line.index("at dev.airq."):][:160])
+        for name in re.findall(r"\b(?:java|android|kotlin)\.[.a-zA-Z0-9]+(?:Error|Exception)\b", line):
+            print("Emulator exception class", name)
     raise
