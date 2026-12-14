@@ -8,7 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 
 serial = "emulator-5556"
-app = "dev.airq.companion.debug"
+app = "dev.airq.companion"
 sample = "dev.airq.sample"
 output = Path("build/airq-screens")
 if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("ANDROID_SERIAL") != serial:
@@ -114,8 +114,10 @@ def home_from_checks():
 def run():
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
-    for module in ("fixture", "app"):
-        apk = f"android/{module}/build/outputs/apk/debug/{module}-debug.apk"
+    copy = Path(os.environ["AIRQ_TEST_APK"]).resolve(strict=True)
+    if copy.name != "optimised.apk" or copy.parent.parent != Path(os.environ["RUNNER_TEMP"]).resolve():
+        raise RuntimeError("Expected a disposable test package")
+    for apk in ("android/fixture/build/outputs/apk/debug/fixture-debug.apk", str(copy)):
         if "Success" not in adb("install", "-t", apk):
             raise RuntimeError("Test installation failed")
     shell("pm", "grant", sample, "android.permission.POST_NOTIFICATIONS")
@@ -142,7 +144,7 @@ def run():
     tap("Save")
     find("Review access")
     screen("05-access")
-    # Authorise ONLY the fixture's sibling debug package on this empty emulator.
+    # Authorise ONLY the disposable UI package on this empty emulator.
     component = app + "/dev.airq.Alerts"
     shell("cmd", "notification", "allow_listener", component)
     find("Connected", tries=8)

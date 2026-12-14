@@ -83,4 +83,7 @@ PASS a new chat alert can follow a prebind notification
 PASS failed starts still request a stop once and retain uncertainty
 PASS never repeat calls or a failed command
 Passed 84 Kotlin cases.
+PASS 35844480 local-minute comparisons (127 weekday selections, 4 windows, 7 weeks with full/half-hour DST and fixed offset)
+PASS 786432 synthetic permission, ownership, time, DND, epoch and link combinations. Only one fully eligible state.
+PASS 44 pattern scenarios, all possible cancellation points and single start/stop rejection or exception.
 PASS 126 theme/screen/scenario renders plus setup, editing, cancellation, quiet hours, pause, reconnect and navigation

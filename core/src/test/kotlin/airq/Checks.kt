@@ -361,4 +361,5 @@ fun main() {
         }
     }
     println("Passed " + passed + " Kotlin cases.")
+    checkMatrices()
 }

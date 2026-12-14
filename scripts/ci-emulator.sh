@@ -63,7 +63,7 @@ for i in $(seq 1 60); do
     sleep 10
     pid_after="$(adb -s "$ANDROID_SERIAL" shell pidof system_server surfaceflinger || true)"
     [[ -n "$pid_before" && "$pid_before" == "$pid_after" ]] || continue
-    python3 scripts/emu-check.py
+    bash scripts/optimised-ui.sh
     exit 0
   fi
   sleep 2
