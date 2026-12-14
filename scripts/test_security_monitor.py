@@ -177,6 +177,32 @@ class MonitorTests(unittest.TestCase):
             with self.subTest(broken=broken), self.assertRaises(ValueError):
                 sarif.blockers(broken)
 
+    def test_source_roots_are_exact(self):
+        suffix = "com/example/one/1/one-1.jar"
+        for base in ("https://repo.maven.apache.org/maven2/", "https://dl.google.com/dl/android/maven2/"):
+            self.assertEqual(sm.maven_path(base + suffix), suffix)
+            for bad in (base.replace(".", "-"), base.replace("https:", "http:"),
+                        base.replace(".org/", ".org.example/").replace(".com/", ".com.example/"),
+                        base + "../", base + "/", base + "?"):
+                with self.assertRaises(sm.AuditError):
+                    sm.maven_path(bad + suffix)
+
+    def test_analysis_is_jvm_only_and_separate_from_the_build(self):
+        self.assertEqual(set(sm.ANALYSIS_JARS), {"kotlin-compiler.jar", "kotlin-stdlib.jar",
+                         "kotlinx-coroutines-core-jvm.jar", "annotations-13.0.jar"})
+        build = (sm.ROOT / "scripts/check.sh").read_text()
+        self.assertNotIn(sm.ANALYSIS_KOTLIN, build)
+        self.assertIn(sm.KOTLIN, build)
+
+    def test_unverified_analysis_archive_never_executes(self):
+        import codeql_kotlin
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(codeql_kotlin.subprocess, "run") as java:
+            tampered = Path(out) / "compiler.zip"
+            tampered.write_bytes(b"synthetic")
+            with self.assertRaises(sm.AuditError):
+                codeql_kotlin.compile_for_analysis(Path(out), tampered)
+            java.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

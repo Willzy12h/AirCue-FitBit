@@ -24,6 +24,16 @@ TLS_END = dt.date(2027, 3, 28)
 OSV_VERSION = "2.7.1"
 OSV_DIGEST = "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
 OSV_COMMIT = "02f96a40691c2d155fdda799af436e111231e365"
+# CodeQL 2.27.7 requires a Kotlin version below 2.4.30. JVM analysis only.
+# Remove the shim when https://github.com/github/codeql/issues/23167 is resolved.
+ANALYSIS_KOTLIN = "2.4.21"
+ANALYSIS_SHA256 = "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd"
+ANALYSIS_JARS = {
+    "kotlin-compiler.jar": ("org.jetbrains.kotlin:kotlin-compiler", ANALYSIS_KOTLIN),
+    "kotlin-stdlib.jar": ("org.jetbrains.kotlin:kotlin-stdlib", ANALYSIS_KOTLIN),
+    "kotlinx-coroutines-core-jvm.jar": ("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm", "1.8.0"),
+    "annotations-13.0.jar": ("org.jetbrains:annotations", "13.0"),
+}
 KOTLIN = "2.5.0"
 GRADLE = "9.9.4"
 IDENT = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,155}"
@@ -67,6 +77,15 @@ def sha256(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def maven_path(url):
+    for prefix in ("https://repo.maven.apache.org/maven2/", "https://dl.google.com/dl/android/maven2/"):
+        if url.startswith(prefix):
+            path = url[len(prefix):]
+            require(all(re.fullmatch(IDENT, part) for part in path.split("/")), "Invalid artifact path")
+            return path
+    raise AuditError("Unapproved Maven repository")
+
+
 def native(lock):
     # This is an immutable record of the source build, independent of the shipping app.
     require(sha256(lock) == LOCK_DIGEST, "Native review inventory changed. Reconcile source versions and hashes.")
@@ -83,7 +102,7 @@ def native(lock):
             entries.extend([Package("mbedtls", TLS_COMMIT, scope, "git"),
                             Package("mbedtls", TLS, scope, "OSS-Fuzz")])
         elif filename.endswith((".jar", ".aar")):
-            path = re.sub(r"^https://(?:repo.maven.apache.org/maven2|dl.google.com/dl/android/maven2)/", "", url)
+            path = maven_path(url)
             group, artifact, version, asset = path.rsplit("/", 3)
             require(asset == filename, "Artifact mismatch")
             entries.append(maven(group.replace("/", ".") + ":" + artifact, version, scope))
@@ -258,6 +277,7 @@ def tooling(cache):
     entries = included_tools(index)
     entries.extend(maven("org.jetbrains.kotlin:" + k, KOTLIN, "tools")
                    for k in ("kotlin-compiler", "kotlin-stdlib", "kotlin-compiler-embeddable"))
+    entries.extend(maven(n, v, "codeql-jvm-only") for n, v in ANALYSIS_JARS.values())
     entries.append(Package("osv-scanner", OSV_COMMIT, "tools", "git"))
     return entries
 

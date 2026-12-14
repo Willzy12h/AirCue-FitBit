@@ -46,7 +46,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           bash scripts/check-pins.sh
-          bash scripts/check.sh
+          python3 -B scripts/codeql_kotlin.py
           if [[ -d android ]]; then
             ./gradlew -p android --no-daemon --warning-mode=fail --dependency-verification=strict \
               :app:compileReleaseKotlin
