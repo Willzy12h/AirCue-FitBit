@@ -11,3 +11,11 @@
 - The five preview files at `02fd3bb` yielded 336 verified Android versions including 100 on the app release runtime graph. OSV-Scanner 2.7.1 accounted for 622 distinct Maven versions across all scopes after deduplication. Nine additional source, Action and native queries returned no matches at review. The upstream comparison covered six GitHub advisory feeds and the TLS bulletin history. See [coverage limits](SECURITY-CHECKS.md).
 - The initial hosted analysis detected two hostname pattern issues. Exact HTTPS repository roots replaced the pattern. Negative tests reject invalid hosts and paths. CodeQL 2.27.7 locally reported no results across five Python files and five core Kotlin files after the fix. Two Gradle Kotlin scripts remain outside that extraction. See the [analysis compatibility limits](SECURITY-CHECKS.md#temporary-kotlin-analysis-compatibility).
 - The pre-release check refused the simulator as intended. No Android build, signing, package distribution, tracker or phone tests were part of this change. Hosted run outcomes are recorded in GitHub Actions.
+
+## Offline simulator input handling · 14 December 2026
+
+The first full default-branch CodeQL run flagged the demo’s screen selection. An unknown choice failed the original synthetic test. Only fixed menu keys now reach the renderer. Time edits are limited to the two expected fields and minute-format values or the empty editing state.
+
+- CodeQL 2.27.7 JavaScript security-extended returned no findings locally across the demo and its test after the fix. The 126 existing theme and scenario renders and new negative input tests passed.
+- Offline headless Chromium 151 compared the old and new Home, Setup, Quiet hours and Pattern views. All 28 screenshot pairs matched byte for byte across 1440, 320, 360 and 412 CSS pixels. Both themes, keyboard editing and saving, disabled setup, time synchronization and page widths were checked. The browser profile was disposable. No screenshots, user content or identifiers were added.
+- The change concerns only the offline simulation. There is no update to the Android preview, pairing, app permissions, signing or distribution.

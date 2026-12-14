@@ -10,6 +10,10 @@ The studio shows linked day and night themes and a short architecture walkthroug
 
 Follow [security checks](SECURITY-CHECKS.md) and [decision 0003](decisions/0003-security-monitoring.md). The Android preview has progressed on `feature/airq-native-preview`. Keep its data-only scan separate from this branch until review. When integrating Android, reconcile Dependabot targets, enable resolved dependency submission on the trusted default branch and run the release gate. Review the candidate TLS upgrade before 28 March 2027.
 
+## Offline demo safety
+
+Keep the design simulator’s screen and scenario names restricted to the fixed menu keys. Preserve empty clock edits for the existing validation message and accept only canonical minute values for saved valid times. Cover changes with the synthetic cases in `scripts/check-design.mjs` and both themes. The simulator has no Android delivery path.
+
 ## Original Android milestone plan
 
 Build the selected design as a Kotlin/Compose Android shell with an injected fake event source and fake tracker. Preserve core and design as references. Keep this milestone free of real device, health, telephony and notification access. Do not install, sign, distribute or publish an app. Work through the following in order.

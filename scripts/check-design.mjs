@@ -18,6 +18,31 @@ vm.runInContext(js, context)
 const press = action => listeners.click({target: {closest: () => ({dataset: {do: action}})}})
 const select = (pick,value) => listeners.change({target: {dataset: {pick},value}})
 const both = text => assert.equal(output.innerHTML.split(text).length - 1,2,text)
+// Only the fixed simulation choices and ordinary clock values may reach a render.
+const firstView = output.innerHTML
+for (const value of ['unknown', 'constructor', '']) {
+  select('screen', value)
+  select('state', value)
+  press('go:' + value)
+  assert.equal(output.innerHTML, firstView)
+}
+const time = (slot, value) => listeners.change({target: {dataset: {time: slot}, value}})
+time('0', '12:34')
+press('go:quiet')
+time('0', '24:01')
+time('1', '7:00')
+time('2', '06:15')
+press('savequiet')
+both('22:30 – 07:00')
+press('go:quiet')
+time('0', '')
+press('savequiet')
+both('Check days and times.')
+time('0', '23:59')
+time('1', '00:00')
+press('savequiet')
+both('23:59 – 00:00')
+press('reset')
 for (const mode of ['ready','night','dnd','away','sync','verify','denied']) {
   select('state',mode)
   for(const screen of ['home','setup','apps','pattern','quiet','settings','pause','device','test']) {
