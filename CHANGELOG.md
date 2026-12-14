@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.0 · 14 December 2026
+
+- Native Kotlin and Compose app with local rules, schedules, DND, phone vibration and selected incoming calls.
+- Owner verification, opportunistic standard-service test, optional generic bridge output and a timed Google Health handover.
+- Recovery hold, bounded event handling, private session totals, release manifest checks and a separate synthetic emulator fixture.
+- Wrist support and real sync timing remain unverified.
+
 ## 0.2.0 · 13 December 2026
 
 - AirQ branding with one shared layout for Day and Night.

@@ -21,7 +21,7 @@ class QuietWindow(days: Set<DayOfWeek>, private val start: LocalTime, private va
 enum class Pattern { SINGLE, DOUBLE, TRIPLE, SPACED_DOUBLE }
 enum class Filter { ALL, RESTRICTED, UNKNOWN }
 enum class Kind { NEW_ALERT, INCOMING_CALL, CALL_ENDED, UPDATE, ONGOING, SUMMARY, SELF }
-enum class Availability { IDLE, BUSY, UNKNOWN }
+enum class Availability { IDLE, STANDARD_SHARED, BUSY, UNKNOWN }
 
 /** New local generation after any revoke, unpair or explicit re-association.
  * The platform adapter must establish continuity before emitting this value.
@@ -47,7 +47,8 @@ data class Rules(
     val allowed: Map<Int, Pattern> = emptyMap(),
     val incomingCalls: Set<Int> = emptySet(),
     val windows: List<QuietWindow> = emptyList(),
-    val followDnd: Boolean = true
+    val followDnd: Boolean = true,
+    val standardOnly: Boolean = false
 )
 
 /** All tokens are local to one listener lifetime. No text, addresses or contact fields. */
@@ -80,11 +81,11 @@ data class Snapshot(
 )
 
 enum class Outcome {
-    VERIFIED, OFF, ACCESS, FILTERED, STALE, QUIET, UNVERIFIED, ABSENT, BUSY,
+    VERIFIED, SUBMITTED, OFF, ACCESS, FILTERED, STALE, QUIET, UNVERIFIED, ABSENT, BUSY,
     DUPLICATE, BURST, BACKOFF, UNAVAILABLE, RECOVERY, CANCELLED
 }
 
-internal fun decide(e: Event, s: Snapshot, expected: Binding?, pattern: Pattern?): Outcome? {
+fun eventBlock(e: Event, s: Snapshot, pattern: Pattern?): Outcome? {
     val r = s.rules
     if (!s.unlocked || !s.listener || !s.nearby) return Outcome.ACCESS
     if (!r.enabled) return Outcome.OFF
@@ -95,11 +96,18 @@ internal fun decide(e: Event, s: Snapshot, expected: Binding?, pattern: Pattern?
         s.elapsedMs - e.receivedMs >= 12_000) return Outcome.STALE
     if (s.paused || (r.followDnd && s.filter != Filter.ALL) || r.windows.any { it.contains(s.now) })
         return Outcome.QUIET
+    return null
+}
+
+internal fun decide(e: Event, s: Snapshot, expected: Binding?, pattern: Pattern?): Outcome? {
+    eventBlock(e, s, pattern)?.let { return it }
+    val r = s.rules
     val l = s.link
     if (expected == null || r.owner != expected || l.resolved != expected ||
         !l.associated || !l.leBonded) return Outcome.UNVERIFIED
     if (!l.connected) return Outcome.ABSENT
     if (!l.encrypted) return Outcome.UNVERIFIED
-    if (l.channel != Availability.IDLE) return Outcome.BUSY
+    val requiredChannel = if (r.standardOnly) Availability.STANDARD_SHARED else Availability.IDLE
+    if (l.channel != requiredChannel) return Outcome.BUSY
     return null
 }

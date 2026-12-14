@@ -1,0 +1,28 @@
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android(\\..*)?")
+                includeGroupByRegex("androidx(\\..*)?")
+                includeGroupByRegex("com\\.google\\.testing.*")
+            }
+        }
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android(\\..*)?")
+                includeGroupByRegex("androidx(\\..*)?")
+                includeGroupByRegex("com\\.google\\.testing.*")
+                includeGroup("com.google.android.material")
+            }
+        }
+        mavenCentral()
+    }
+}
+rootProject.name = "AirQ"
+include(":app", ":fixture")

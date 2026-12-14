@@ -100,6 +100,18 @@ fun main() {
         current = base.copy(link = resolveLink(SelectedPeer(a, h), evidence))
         check(run() == Outcome.ABSENT && acquisitions.isEmpty())
     }
+    drop("shared client cannot authorise exclusive settings access", Outcome.BUSY,
+        base.copy(link = verified.copy(channel = Availability.STANDARD_SHARED)))
+    drop("standard client requires explicit shared-mode support", Outcome.BUSY,
+        base.copy(rules = policy.copy(standardOnly = true)))
+    drop("missing channel evidence cannot authorise a standard client", Outcome.BUSY,
+        base.copy(link = verified.copy(channel = Availability.UNKNOWN), rules = policy.copy(standardOnly = true)))
+    case("standard scope still checks ownership and releases one client") {
+        current = base.copy(
+            link = verified.copy(channel = Availability.STANDARD_SHARED), rules = policy.copy(standardOnly = true))
+        afterPulse = { current = current.copy(link = current.link.copy(encrypted = false)) }
+        check(run() == Outcome.CANCELLED && writes == 1 && closes == 1)
+    }
     case("role of DND can be disabled independently of the schedule") {
         current = base.copy(rules = policy.copy(followDnd = false), filter = Filter.RESTRICTED)
         check(run() == Outcome.VERIFIED)
@@ -237,6 +249,116 @@ fun main() {
         val relay = Relay(this, bad)
         check(relay.dispatch(event()) { base } == Outcome.RECOVERY && writes == 0 && closes == 1)
         check(relay.dispatch(event(2)) { base } == Outcome.RECOVERY && acquisitions.size == 1)
+    }
+    case("schedule stays attached to the start day across DST") {
+        val late = Schedule(1 shl 5, 1350, 420)
+        check(late.active(ZonedDateTime.parse("2026-03-29T02:30+01:00[Europe/London]")))
+        check(!late.active(ZonedDateTime.parse("2026-03-29T07:00+01:00[Europe/London]")))
+        check(!late.active(monday))
+        check(late.active(ZonedDateTime.parse("2026-10-25T01:30+00:00[Europe/London]")))
+    }
+    case("disabled hours retain an editable schedule") {
+        check(!Schedule(127, 0, 1439, false).active(monday))
+        check(runCatching { Schedule(0, 0, 420) }.isFailure)
+        check(runCatching { Schedule(127, 420, 420) }.isFailure)
+    }
+    case("clock changes and reboot do not silently shorten a pause") {
+        val p = Silence.start(1_000, 200, 300_000)
+        check(p.muted(999_000, 300))
+        check(p.muted(400_000, 10))
+        check(!p.muted(301_000, 300_200))
+        check(Silence.indefinite.muted(1_000_000, 222_000))
+        check(!Silence.none.muted(0, 0))
+    }
+    case("old or future-dated alerts and pre-bind events are discarded") {
+        check(eligibleAge(2_000, 2_000, 2_000) == null)
+        check(eligibleAge(2_000, 30_000, 1_000) == null)
+        check(eligibleAge(2_500, 2_000, 1_000) == null)
+        check(eligibleAge(2_000, 2_250, 1_000) == 250L)
+    }
+    case("ignore summaries, updates, suppressed and ongoing events") {
+        for (k in listOf(Kind.SUMMARY, Kind.ONGOING, Kind.UPDATE, Kind.CALL_ENDED, Kind.SELF)) {
+            check(!alertable(k, true, true))
+        }
+        check(!alertable(Kind.NEW_ALERT, false, true))
+        check(!alertable(Kind.INCOMING_CALL, true, false))
+    }
+    case("baseline, duplicate callback, cancellation and repeated key") {
+        val gate = Occurrences<String>()
+        gate.baseline(listOf("a"))
+        check(gate.begin("a", 20, false) == null)
+        val first = checkNotNull(gate.begin("b", 21, false))
+        check(gate.begin("b", 22, false) == null)
+        check(gate.active("b", first))
+        gate.end("b", 21)
+        check(gate.active("b", first))
+        gate.end("b", 22)
+        check(!gate.active("b", first))
+        check(gate.begin("b", 22, false) == null)
+        check(gate.begin("b", 23, false) != first)
+    }
+    case("incoming call is a single bounded event until answered") {
+        val gate = Occurrences<Int>()
+        val token = checkNotNull(gate.begin(1, 500, true))
+        check(gate.begin(1, 501, true) == null)
+        gate.end(1, 501)
+        check(!gate.active(1, token))
+    }
+    case("a listener rebind invalidates everything in flight") {
+        val g = Occurrences<Int>()
+        val token = checkNotNull(g.begin(1, 200, false))
+        g.baseline(listOf(1, 2))
+        check(!g.active(1, token) && g.begin(1, 300, false) == null)
+    }
+    case("handover cancels remaining pulses and stops the current alert") {
+        var allowed = true
+        val levels = mutableListOf<Boolean>()
+        val receipt = runRhythm(Pattern.TRIPLE, { allowed }, { levels.add(it); true }, { allowed = false })
+        check(receipt == Receipt.CANCELLED_AND_SAFE && levels == listOf(true, false))
+    }
+    case("failure to stop an alert requires manual recovery") {
+        check(runRhythm(Pattern.SINGLE, { true }, { it }, {}) == Receipt.UNKNOWN)
+        var stopped = false
+        check(runRhythm(Pattern.DOUBLE, { true }, { if (!it) stopped = true; true }, { error("cancel") }) == Receipt.UNKNOWN)
+        check(stopped)
+    }
+    case("expired permission before a pulse prevents all writes") {
+        check(runRhythm(Pattern.DOUBLE, { false }, { error("write") }, {}) == Receipt.CANCELLED_AND_SAFE)
+    }
+    case("a reused chat ID needs a new audible alert from Android") {
+        val g = Occurrences<Int>()
+        val first = checkNotNull(g.begin(1, 100, false, 110))
+        check(g.begin(1, 200, false, 110) == null)
+        check(g.begin(1, 300, false, 0) == null)
+        check(g.active(1, first))
+        val next = checkNotNull(g.begin(1, 400, false, 420))
+        check(!g.active(1, first) && g.active(1, next))
+        check(g.begin(1, 400, false, 430) == null)
+        check(g.begin(1, 410, false, 420) == null)
+    }
+    case("an audible update cannot repeat a ringing call") {
+        val g = Occurrences<Int>()
+        check(g.begin(1, 100, true, 105) != null)
+        check(g.begin(1, 200, true, 207) == null)
+        check(g.begin(1, 300, false, 305) == null)
+    }
+    case("a new chat alert can follow a prebind notification") {
+        val g = Occurrences<Int>()
+        g.baseline(listOf(1))
+        check(g.begin(1, 100, false) == null)
+        check(g.begin(1, 200, false, 207) != null)
+    }
+    case("failed starts still request a stop once and retain uncertainty") {
+        val levels = mutableListOf<Boolean>()
+        check(runRhythm(Pattern.DOUBLE, { true }, { levels.add(it); !it }, {}) == Receipt.UNKNOWN)
+        check(levels == listOf(true, false))
+    }
+    case("never repeat calls or a failed command") {
+        for (p in Pattern.entries) {
+            var starts = 0
+            check(runRhythm(p, { true }, { if (it) starts++; true }, {}) == Receipt.SUBMITTED)
+            check(starts in 1..3)
+        }
     }
     println("Passed " + passed + " Kotlin cases.")
 }

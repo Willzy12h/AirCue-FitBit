@@ -4,7 +4,7 @@
 
 1. Read README.md, docs/HANDOVER.md, docs/ARCHITECTURE.md and the applicable nested AGENTS.md. Check the working tree and preserve unrelated edits.
 2. Identify the current milestone and its acceptance checks. Use AirQ as the display name. Keep day and night layouts aligned.
-3. Use synthetic inputs. Hardware validation, real notification or health access, device changes, installing a build, signing, release and external publication remain outside the current milestone. Future explicit owner instructions can advance the scope.
+3. Use synthetic inputs. Android builds and disposable emulator checks are in scope. Physical device access, reading personal data, changing pairing, external distribution and publishing binaries require separate explicit owner permission. Release signing must be authorised and kept outside this repository.
 4. Keep cloud Site metadata and access credentials out of this repository. The studio is a local design reference. A change here does not update any hosted version.
 
 ## Safety and product requirements
@@ -22,6 +22,6 @@ Owner preference is the latest secure, stable, compatible version wherever possi
 
 ## Working agreement
 
-Add a failing case for changed behaviour, make the smallest coherent change and run bash scripts/check-pins.sh followed by ./gradlew --warning-mode=fail check. For UI work, inspect both themes in both narrow and wide layouts. Verify disabled states, cancellation and keyboard navigation. Update design notes when a screen changes. Record consequential choices under docs/decisions. Refresh docs/HANDOVER.md and docs/VERIFICATION.md with test evidence and remaining limits.
+Add a failing case for changed behaviour, make the smallest coherent change and run the pinned checks in README.md. For native changes also follow android/AGENTS.md. For UI work, inspect both themes in both narrow and wide layouts. Verify disabled states, cancellation and keyboard navigation. Update design notes when a screen changes. Record consequential choices under docs/decisions. Refresh docs/HANDOVER.md and docs/VERIFICATION.md with test evidence and remaining limits.
 
 Keep repository permissions narrow. Branch from current main for a focused change and use the PR checklist if a remote exists. Do not sign, tag, publish or push unless within the user's authorised scope. Keep secrets, keystores, app exports, build output and raw device traces outside Git.

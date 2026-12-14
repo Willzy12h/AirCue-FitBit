@@ -1,70 +1,61 @@
-# Android architecture
+# Native architecture
 
-**Scope.** Android 17, one Google Health-managed Fitbit Air, personal-profile notifications. Opening the app after setup should usually mean changing a rule. No feeds, accounts, health-data integration, analytics or permanent connection are planned for v1.
-
-## Current boundary
-
-The Kotlin/JVM core, fake transport and browser studio are separate working artefacts. The studio models screen interactions with a small independent JavaScript state object. No Android API calls, wearable sessions or native dependencies are present. The design below specifies the integration work still to come.
+The system binds a personal-profile notification listener. AirQ keeps rules between visits, with no persistent Bluetooth connection, periodic scan, wake lock or foreground-service notification. Its UI and listener share an application-scoped model. The browser [studio](../design/README.md) is an independent design reference.
 
 ```mermaid
 flowchart TD
-    UI[Compose screens] --> Config[Local rules and explicit selection]
-    Listener[Personal notification listener] --> Map[Drop private and stale inputs]
-    SIM[Optional SIM state] --> Map
-    Map --> Policy[Policy and occurrence filter]
-    Config --> Policy
-    Time[Local time and interruption filter] --> Policy
-    Policy --> Gate[One selected peer and current evidence]
-    Gate -->|Indeterminate| Stop[Discard without replay]
-    Gate -->|Verified| Lease[Existing link lease]
-    Lease --> Guard[Check again before every pulse]
-    Guard --> Return[Verify setting and release client]
-    Return -->|Unknown result| Block[Persistent recovery hold]
+    UI[Compose controls] --> Rules[Atomic private settings]
+    N[System notification listener] --> Gate[Source, profile, occurrence, age]
+    Gate --> Policy[Permission, quiet hours, DND, pause]
+    Rules --> Policy
+    Policy -->|No match or uncertain| Drop[Discard]
+    Policy -->|Phone| Local[Bounded Android vibration]
+    Policy -->|Wrist| Owner[Selected association and live encrypted LE bond]
+    Owner -->|Unavailable| Drop
+    Owner -->|Direct| Check[Short opportunistic GATT client]
+    Owner -->|Bridge| Signal[Temporary local pattern label]
+    Check -->|Immediate Alert available| Guard[Guard and journal each request]
+    Check -->|Missing or busy| Release[Close only this client]
+    Guard --> Release
+    Release -->|Uncertain outcome| Hold[Persistent recovery hold]
 ```
 
-## Planned project boundaries
+## Responsibilities
 
-Extend the current Gradle simulation build to two modules when the native shell is approved. Check the [build policy](TOOLCHAIN.md) before resolving any Android dependencies. Keep the present source paths.
-
-| Location | Responsibility | State |
-| --- | --- | --- |
-| core/src/main/kotlin/airq | Event, schedule, identity, relay and adapter contracts | Working JVM implementation |
-| core/src/test/kotlin/airq | Fake time, fake peer and synthetic regression suite | Working |
-| design/ | Independent UX reference | Working |
-| app/ui and app/data | Kotlin, Compose Material 3, ViewModel, immutable UI state, local DataStore, migration tests | Proposed |
-| app/platform | Android notification listener, optional call callback, permission checks, time and profile mapping | Proposed |
-| app/device | System association mapping, journal and existing-link adapter | Proposed |
-| transport module | A separately reviewed, optional transport with no discovery or implicit target | Deferred until feasibility is established |
-
-Keep production code behind abstractions while the UI uses fakes. Do not add a permission-bearing manifest or native binaries merely to demonstrate navigation. No application ID or signing identity has been allocated. A future app can store rules privately, exclude them from backup and keep any recovery marker in a separate durable, device-bound store.
+| File | Responsibility |
+| --- | --- |
+| [MainActivity.kt](../android/app/src/main/kotlin/dev/airq/MainActivity.kt), [Components.kt](../android/app/src/main/kotlin/dev/airq/Components.kt) | Compose screens, permissions, confirmation and Day/Night palettes |
+| [Settings.kt](../android/app/src/main/kotlin/dev/airq/Settings.kt) | Versioned rules, selection, non-backup atomic files and delivery marker |
+| [Alerts.kt](../android/app/src/main/kotlin/dev/airq/Alerts.kt) | Personal notification metadata, baseline, occurrence lifetime and cancellation |
+| [Delivery.kt](../android/app/src/main/kotlin/dev/airq/Delivery.kt) | One non-queuing worker, optional bridge, phone output and aggregate counters |
+| [Band.kt](../android/app/src/main/kotlin/dev/airq/Band.kt) | Association, security checks and bounded standard-service adapter |
+| [Core](../core/README.md) | Timing, duplicate suppression, lease policy, outcomes and synthetic transports |
+| [Fixture](../android/fixture) | Isolated emulator event source. No app dependency or distribution. |
 
 ## Notification ingress
 
-1. Wait for unlock, a connected listener and valid local settings. Observe the current interruption filter on bind. Treat unknown status as silence when following DND.
-2. Check the user handle, source package and allowlist before touching other fields. Reject own, managed, unknown-profile and unselected events. Do not read title, text, sender, action labels or OTPs.
-3. Use notification flags, channel ranking and call type only. Treat silent channels, non-alerting group children, summaries, ongoing posts and updates conservatively. Reconcile cancellation and answered calls separately. On a listener rebind use existing records only as a baseline. Never forward the active list.
-4. Map the package or call route to an ephemeral integer and assign a stable occurrence token across duplicate callbacks. Calculate original age conservatively from system posting time, then use elapsed time. Reject suspect timestamps. No raw notification keys should leave the transient Android adapter.
-5. Capture an eligibility epoch on arrival. Increment it on idle-to-active transitions after loss, association change, reboot/rebind, change of relevant permissions, configuration or silence state. Discard pending items when eligibility changes. If process state is lost, initialise the new listener from current state without replay.
+- Start after unlock, valid settings and a connected listener. A baseline after bind or allowlist change treats already posted keys as old. Android may deliver broad notification objects. Discard foreign profiles, unknown sources, bridge packages and AirQ before reading alert metadata. Titles, senders, bodies, phone numbers, actions and OTPs are never used.
+- Accept an alerting, non-ambient channel with sound or vibration. Drop summaries, group children suppressed by a summary, ongoing events and ordinary updates. App calls require explicit per-app opt-in and Android incoming CallStyle metadata. A transition to active or removed ends the occurrence. There is no second telephony path or repeating call loop.
+- Keep notification keys transiently in the listener. A key reuse needs a fresh OS audible-alert timestamp or a new occurrence after removal. Ignore suspect post times and events at least 12 seconds old. Pending events are invalidated on listener loss, relevant settings changes and time changes. No queue is restored after process death.
+- One event runs at a time. Coalesce within 1.5 seconds globally and five seconds per source. Standard client failures back off for 15, 60 and 300 seconds, evaluated on the next fresh eligible event. No timed attempt replays an old alert. A rapid series may yield one vibration. Recheck eligibility before each new pulse.
 
-SIM calls are an independent opt-in permission and source. Do not notify twice through both the dialler and phone state. Give each subscription a distinct session, cancel when ringing ends and stop the remaining pattern. App calls need demonstrable incoming metadata. The core accepts an explicitly approved incoming event while active. Repeated ringing and caller exceptions are deferred.
+## Quiet and handover
 
-## Policy and dispatch
+Seven optional local windows use the starting day's weekday, including across midnight. Intervals include the start and exclude the end. The schedule follows the phone's time zone. Durations compare both wall time and elapsed time, so a clock change or reboot can conservatively extend a pause. With DND following on, restrictive and unknown states both block delivery. Samsung Sleep is followed only through DND. Health records are unnecessary.
 
-- Rules default to disabled. A local schedule supports multiple selected-day windows. Use half-open intervals, anchored on start day, and device-local time. Recompute when the zone or clock changes. A duration pause needs a saved expiry across restarts. Reconcile wall time and elapsed time conservatively after reboot. Reject damaged settings.
-- Quiet hours and manual pause take priority over a normal allowlist entry. Follow DND by default, conservatively muting any non-ALL filter. Samsung Sleep mode follows when it activates DND. Do not infer sleep from inactivity or health records.
-- Dispatch directly on one serial worker, with no durable alert queue. Reject events aged 12 seconds or more. The first eligible event wins a five-second per-source cooldown. Remember up to 512 eligible occurrences for five minutes in RAM. Saturation fails closed. These thresholds are provisional. The platform must still reject old or replayed events after process death.
-- Never start a background scan. A current matching association, bond, encrypted existing link and an idle channel must all be known. A failed lease acquisition backs off 15, 60 then 300 seconds. These are checks on subsequent fresh events, never timers to retry an old alert. No presence leads to no acquisition.
-- Require independent identity evidence and recheck the returned lease. Set a durable recovery marker before signalling. Re-evaluate active call/event, permission, time, policy, peer and health contention immediately before each pulse. Only allow safe cleanup on the same verified peer. Close in all paths. Unknown outcomes, lost confirmation or handoff errors leave the marker set. There is no automatic recovery write. Details are in [decision 0001](decisions/0001-existing-link.md).
+A sync break updates local policy, invalidates in-flight work and waits for the worker to drain before launching Google Health. It cannot measure sync, release another application's client or observe a private session. AirQ itself never asks for a high-priority link, negotiates a new MTU, creates a bond or disconnects the shared physical link. Out-of-range events are discarded.
 
-## Android lifecycle and permissions
+## Ownership and delivery
 
-Use system notification binding and a supported companion association where available. A connection can disappear with process death. Assess the connected-device foreground-service type, the lawful background start path and an unobtrusive notification with Pause/Stop if needed. A posted controls notification and notification-listener access are distinct. A force stop may require opening the app again. Diagnose Samsung deep sleep before recommending a per-app exception. No polling wake locks, recurring jobs or exact alarms for quiet hours.
+Read [decision 0001](decisions/0001-existing-link.md) and [the standard service boundary](decisions/0002-standard-alert.md). The Android adapter obtains the exact selected app association, checks its saved digest and independently checks the current transport-specific bond, connected state and AES encryption for that device. It constructs a Link only after these checks. The pure identity resolver is a separate evidence model. There is no privileged permanent identity API in this app.
 
-Request Nearby devices connect for approved hardware work, notification access for rules, and optionally POST_NOTIFICATIONS for controls and READ_PHONE_STATE for SIM calls. Prefer a system picker without app-level scanning. No health, networking, accessibility, location, call log, contacts, all-packages inventory or policy modification in the v1 design. Verify the merged manifest for every dependency. Use curated or launcher-visible packages and explicit user selection.
+AirQ uses one of three routes. There is no silent fallback. Phone requests use Android's notification vibration policy. Direct Bluetooth checks a standard service with a bounded opportunistic client. A separately opted-in bridge receives a pattern label through the normal notification system. The bridge controls its own delivery, pairing, latency, retries and sync. Submitted and felt remain different outcomes.
 
-## Diagnostics
+## Persistence and permissions
 
-An optional temporary panel may show only aggregate counts by outcome, with local expiry and immediate deletion. No identifier, time series of when the owner is active, content or export by default. Avoid logging entire state objects. A journal is private safety state, never analytics.
+Rules, schedules, a selection generation and a hashed address check live in private non-backup storage. A digest is pseudonymous, not an encryption mechanism. A separate persistent marker blocks wrist attempts after an interrupted direct operation until the owner checks it. Storage errors block delivery. Optional counts clear on process exit. No event history is persisted.
+
+Notification access uses the Android system binding permission. Nearby devices connect is for wrist verification and direct output. Notification posting is requested only for bridge mode. Vibration is for phone delivery. The app queries launcher-visible apps and a short integration list. It requests no Internet, location, BLE scan, health, telephony, contacts, Accessibility, unrestricted package inventory or DND modification permissions.
 
 ## References
 

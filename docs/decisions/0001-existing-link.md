@@ -1,6 +1,6 @@
 # 0001 · Permit only an existing, resolved peer
 
-**Proposed for device integration. Enforced at the simulation boundary.**
+**Original safety decision.** See [0002](0002-standard-alert.md) for the implemented non-holding, standard-service path. Its shared scope is distinct from an exclusive idle claim. The original proposal and research follow.
 
 Google Health retains the pairing. Require explicit confirmation of one existing system bond and corresponding app association. Persist its local selection and generation in private non-transferable storage. No automatic setup selection. Remove eligibility on unpair, replacement, app disassociation or uncertain continuity. Re-enrol manually.
 

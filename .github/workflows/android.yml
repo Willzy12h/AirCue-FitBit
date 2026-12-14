@@ -1,0 +1,41 @@
+name: Android verification
+on:
+  pull_request:
+  push:
+    branches: [main, feature/airq-native-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify pinned Gradle launcher and SDK
+        run: |
+          bash scripts/check-pins.sh
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2"
+      - name: Test notification and timing policy
+        run: ./gradlew --no-daemon --warning-mode=fail check
+      - name: Build both modes, disposable fixture and run Android lint
+        run: |
+          ./gradlew -p android --no-daemon --warning-mode=fail --dependency-verification=strict \
+            :app:assembleDebug :fixture:assembleDebug :app:assembleRelease :app:lintRelease
+          python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Check delivery on an empty virtual phone
+        run: bash scripts/ci-emulator.sh
+      - name: Retain only emulator UI for review
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AirQ-synthetic-screens
+          path: build/airq-screens/*.png
+          if-no-files-found: ignore
+          retention-days: 3

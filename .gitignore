@@ -25,3 +25,11 @@ key.properties
 google-services.json
 .openai/
 .DS_Store
+android/app/release/
+android/fixture/release/
+*.pfx
+*.der
+*.pass
+*.idsig
+*.profraw
+__pycache__/

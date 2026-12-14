@@ -20,7 +20,7 @@ interface Lease : AutoCloseable {
 }
 
 enum class Receipt {
-    VERIFIED_AND_RESTORED, CANCELLED_AND_SAFE, UNKNOWN
+    SUBMITTED, VERIFIED_AND_RESTORED, CANCELLED_AND_SAFE, UNKNOWN
 }
 
 /** Production requires a durable local journal. Each setter must commit before returning.

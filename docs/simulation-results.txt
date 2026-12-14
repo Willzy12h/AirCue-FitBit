@@ -6,6 +6,10 @@ PASS reject mismatched evidence for connected
 PASS reject mismatched evidence for encrypted
 PASS reject mismatched evidence for continuity
 PASS missing connection never promotes a cached identity
+PASS shared client cannot authorise exclusive settings access
+PASS standard client requires explicit shared-mode support
+PASS missing channel evidence cannot authorise a standard client
+PASS standard scope still checks ownership and releases one client
 PASS role of DND can be disabled independently of the schedule
 PASS owner data is redacted in diagnostic formatting
 PASS explicit owner only, verified result and clean handover
@@ -62,5 +66,21 @@ PASS write error
 PASS handoff error
 PASS missing guard
 PASS journal refuses to persist, no write
-Passed 64 Kotlin cases.
+PASS schedule stays attached to the start day across DST
+PASS disabled hours retain an editable schedule
+PASS clock changes and reboot do not silently shorten a pause
+PASS old or future-dated alerts and pre-bind events are discarded
+PASS ignore summaries, updates, suppressed and ongoing events
+PASS baseline, duplicate callback, cancellation and repeated key
+PASS incoming call is a single bounded event until answered
+PASS a listener rebind invalidates everything in flight
+PASS handover cancels remaining pulses and stops the current alert
+PASS failure to stop an alert requires manual recovery
+PASS expired permission before a pulse prevents all writes
+PASS a reused chat ID needs a new audible alert from Android
+PASS an audible update cannot repeat a ringing call
+PASS a new chat alert can follow a prebind notification
+PASS failed starts still request a stop once and retain uncertainty
+PASS never repeat calls or a failed command
+Passed 84 Kotlin cases.
 PASS 126 theme/screen/scenario renders plus setup, editing, cancellation, quiet hours, pause, reconnect and navigation

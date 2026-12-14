@@ -72,14 +72,15 @@ class Relay(private val links: ExistingLink, private val journal: Journal) {
             }
             result = when (receipt) {
                 Receipt.UNKNOWN -> Outcome.RECOVERY
+                Receipt.SUBMITTED -> if (refused || !checked) Outcome.RECOVERY else Outcome.SUBMITTED
                 Receipt.CANCELLED_AND_SAFE -> Outcome.CANCELLED
                 Receipt.VERIFIED_AND_RESTORED ->
                     if (refused || !checked) Outcome.RECOVERY else Outcome.VERIFIED
             }
         }
-        // Clear the marker only after safe readback AND a successful handoff.
+        // Clear only after successful handoff and any required setting readback.
         if (result != Outcome.RECOVERY) journal.blocked = false
-        if (result == Outcome.VERIFIED) {
+        if (result == Outcome.VERIFIED || result == Outcome.SUBMITTED) {
             failures = 0
             cooldownUntil = 0
         }

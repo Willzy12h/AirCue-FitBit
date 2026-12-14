@@ -1,22 +1,20 @@
-# Continue from 0.2.0
+# Continue from AirQ 0.3.0
 
-**13 December 2026.** AirQ combines Signal’s rhythm display with Comfort’s larger controls. Keep labels short and the same controls in the same positions across themes and status changes. Most returning visits should take a single tap to get to a rule.
+AirQ now has a native app in **android/app** and a separate synthetic event fixture. The original Day and Night studio remains a design reference. The root project runs independent policy checks without the Android SDK. Use the same root wrapper with **-p android** for the app. Follow [the README](../README.md), [native contributor notes](../android/AGENTS.md) and [verification record](VERIFICATION.md).
 
-## Completed
+## Current product decisions
 
-The studio shows linked day and night themes and a short architecture walkthrough. Pure Kotlin policy, the explicit identity resolver, a narrow existing-link contract and synthetic checks live in core. The project has a local verification script and a read-only simulation workflow. No Android shell, real Bluetooth client, notification access, health access, APK, signing key or release is part of this milestone.
+- Keep a personal notification listener available between visits. Never hold the radio open in anticipation of an alert. The sync-break action waits for AirQ’s worker to complete and then opens Google Health. It does not read health data or control another app.
+- Test the same explicitly selected tracker before activation. Direct Bluetooth uses only the standard service if available. An Android stack submission is not receipt by the wrist. No vendor settings, session reset, automatic fallback or repeated ringing.
+- Phone output works independently. Bridge compatibility is opt-in, depends on another app and is subject to that app's own selection and sync policy. AirBridge Full sets one pattern per source package. Air Relay keyword rules can distinguish the short labels.
+- Day and Night keep the same structure. Use concise labels. Fixed primary actions yield to scrolling on small-height or enlarged-text configurations. Every release should check the relevant layouts.
+- One active source has one rhythm. Calls require explicit per-app selection. Schedules, DND, time-limited silence and manual pauses apply to all routes. Personal app data and the mapping to a tracker remain on the phone.
 
-## Suggested next persistent task
+## Future work requiring evidence
 
-Build the selected design as a Kotlin/Compose Android shell with an injected fake event source and fake tracker. Preserve core and design as references. Keep this milestone free of real device, health, telephony and notification access. Do not install, sign, distribute or publish an app. Work through the following in order.
+1. Only with specific permission, run [the physical device plan](VALIDATION.md) on the owner's devices. Start with phone-only synthetic inputs and no wrist writes. Establish a Google Health sync baseline. Never use someone else's device as a negative test.
+2. Determine whether the chosen Air actually supports the standard service and whether Android can resolve the existing encrypted LE identity. If either is absent, retain the block. Do not escalate to a private protocol, copy keys or reset a session.
+3. If an existing bridge is used, measure its own routing, cooldowns and sync side effects separately. Stop on unexpected writes, interference, unresolved ownership or ambiguous cleanup. Verify no missed alerts replay.
+4. Review Android and Samsung background behaviour, screen-off delivery, text scaling, TalkBack and battery consumption. Recheck all pins and build advisories before an update. Keep the signing identity stable and outside source control.
 
-1. Run the simulation suite and record the baseline. Use [the design specification](DESIGN.md) for the shared layout and both palettes. Extend the verified Gradle 9.9.4 simulation wrapper with a compatible Android toolchain, version catalogue and app/core boundaries. Follow [toolchain policy](TOOLCHAIN.md) before adding dependencies. Verify tool and SDK compatibility at that time.
-2. Implement UI state, back navigation, accessible reusable pattern rows, settings, setup and simulated failure paths. No automatically selected real device. Persist only private synthetic config during this stage. Include first-run and migration tests.
-3. Connect the native UI to the Kotlin policy with a fake clock, fake journal, synthetic Android event mapper and in-memory lease. Test a listener rebind, time-zone changes, duplicate callbacks and transitions during a call. Exercise large text and both themes.
-4. Present screenshots, test outcomes, permission inventory, remaining differences from the chosen concept and a short list of hardware questions. Update the decision records and this handover. Stop before hardware integration.
-
-## Later gates
-
-Review the fitbit_air native core at the exact revision in decision 0001. Do not assume the published package matches it. Require a safe way to confirm one existing peer, read contention status, respect per-pulse cancellation, preserve settings and release resources. A source dependency is optional. No pairing workaround is acceptable. If these conditions fail, keep the working solution and report why.
-
-Read [validation](VALIDATION.md) before proposing a hardware test. Hardware and call compatibility still need separate validation. Do not request notification exports, health data or pairing identifiers.
+Never treat a CI pass as hardware evidence. A request to build or review code by itself does not grant access to the owner’s phone, notifications or health records.
