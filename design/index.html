@@ -286,15 +286,36 @@ function render(){
     target?.focus({preventScroll:true})
   }
 }
-function go(p){
+// Render canonical keys from the demo's own menus, never raw control values.
+const choice=(menu,value)=>Object.keys(menu).find(key=>key===value);
+function go(value){
+const p=choice(screens,value);
+if(!p)return;
 let m=model;m.feedback='';if(p==='pattern'){m.draft=m.allow[m.app];m.prior=page==='apps'?'apps':'home'}
 if(p==='test'&&!m.allow[m.app])m.app=Math.max(0,m.allow.findIndex(Boolean));
 if(p==='quiet')m.temp={schedule:m.schedule,days:[...m.days],times:[...m.times],follow:m.follow};
 if(p==='setup'){m.step=0;m.selected=false;m.app=0}
 page=p}
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.time!==undefined){model.temp.times[+el.dataset.time]=el.value;document.querySelectorAll('[data-time="'+el.dataset.time+'"]').forEach(x=>x.value=el.value);return}
-if(el.dataset.pick==='screen')go(el.value);else if(el.dataset.pick==='state'){state=el.value;model.feedback='';model.selected=false;if(page==='setup')model.step=0}else return;
-render()});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.time!==undefined){
+    const slot=['0','1'].indexOf(el.dataset.time);
+    const value=el.value;
+    if(page!=='quiet'||slot<0)return;
+    if(value!==''&&(value.length!==5||!/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)))return;
+    model.temp.times[slot]=value;
+    document.querySelectorAll('[data-time="'+slot+'"]').forEach(x=>x.value=value);
+    return
+  }
+  if(el.dataset.pick==='screen')go(el.value);
+  else if(el.dataset.pick==='state'){
+    const next=choice(states,el.value);
+    if(!next)return;
+    state=next;model.feedback='';model.selected=false;
+    if(page==='setup')model.step=0
+  }else return;
+  render()
+});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-do]');if(!el||el.disabled)return;
 let [a,v]=el.dataset.do.split(':'),j=+v,m=model;
 switch(a){
