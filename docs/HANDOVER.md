@@ -6,7 +6,11 @@
 
 The studio shows linked day and night themes and a short architecture walkthrough. Pure Kotlin policy, the explicit identity resolver, a narrow existing-link contract and synthetic checks live in core. The project has a local verification script and a read-only simulation workflow. No Android shell, real Bluetooth client, notification access, health access, APK, signing key or release is part of this milestone.
 
-## Suggested next persistent task
+## Security handover · 14 December 2026
+
+Follow [security checks](SECURITY-CHECKS.md) and [decision 0003](decisions/0003-security-monitoring.md). The Android preview has progressed on `feature/airq-native-preview`. Keep its data-only scan separate from this branch until review. When integrating Android, reconcile Dependabot targets, enable resolved dependency submission on the trusted default branch and run the release gate. Review the candidate TLS upgrade before 28 March 2027.
+
+## Original Android milestone plan
 
 Build the selected design as a Kotlin/Compose Android shell with an injected fake event source and fake tracker. Preserve core and design as references. Keep this milestone free of real device, health, telephony and notification access. Do not install, sign, distribute or publish an app. Work through the following in order.
 
