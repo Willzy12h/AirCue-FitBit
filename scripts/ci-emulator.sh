@@ -15,6 +15,13 @@ if [[ -n "$(adb devices | awk 'NR>1 && NF{print $1}')" ]]; then
   echo "Refusing a runner with an existing target."
   exit 1
 fi
+# Earlier runner images ship tools 12, which can silently create target=android-0
+# for API 37. Use a minor-SDK aware avdmanager and verify what it created.
+sdkmanager --install --channel=0 "cmdline-tools;22.0" > "$RUNNER_TEMP/airq-tools.txt"
+export PATH="$ANDROID_HOME/cmdline-tools/22.0/bin:$PATH"
+hash -r
+test -x "$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager"
+sdkmanager --version
 sdkmanager --list --channel=0 > "$RUNNER_TEMP/airq-sdk.txt"
 image=""
 for platform in 37.2 37.1 37.0 37 36; do
@@ -29,12 +36,13 @@ echo "Synthetic Android tests using $image"
 sdkmanager --install --channel=0 emulator "$image" > "$RUNNER_TEMP/airq-image.txt"
 echo no | avdmanager create avd -k "$image" -n AirQSynthetic -d pixel_6
 # Force a usable writable /data image, independent of the hardware profile default.
+grep -Fx "target=android-$platform" "$ANDROID_AVD_HOME/AirQSynthetic.ini"
 avd_config="$ANDROID_AVD_HOME/AirQSynthetic.avd/config.ini"
-sed -i '/^disk.dataPartition.size[ ]*=/d' "$avd_config"
-echo 'disk.dataPartition.size=6G' >> "$avd_config"
+sed -i -E '/^(disk\.dataPartition\.size|hw\.ramSize)[ ]*=/d' "$avd_config"
+printf 'disk.dataPartition.size=8192M\nhw.ramSize=4096\n' >> "$avd_config"
 df -h "$ANDROID_AVD_HOME"
 emulator @AirQSynthetic -port 5556 -no-audio -no-window -no-boot-anim -no-snapshot \
-  -gpu swiftshader -memory 2560 -no-metrics > "$RUNNER_TEMP/airq-boot.txt" 2>&1 &
+  -gpu software -memory 4096 -no-metrics > "$RUNNER_TEMP/airq-boot.txt" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in $(seq 1 120); do
@@ -51,7 +59,10 @@ for i in $(seq 1 60); do
      adb -s "$ANDROID_SERIAL" shell pm path android | grep -q '^package:' &&
      adb -s "$ANDROID_SERIAL" shell df -k /data | awk 'NR == 2 && $4 > 524288 {ok=1} END {exit !ok}'; then
     adb -s "$ANDROID_SERIAL" shell df -h /data
-    sleep 8
+    pid_before="$(adb -s "$ANDROID_SERIAL" shell pidof system_server surfaceflinger || true)"
+    sleep 10
+    pid_after="$(adb -s "$ANDROID_SERIAL" shell pidof system_server surfaceflinger || true)"
+    [[ -n "$pid_before" && "$pid_before" == "$pid_after" ]] || continue
     python3 scripts/emu-check.py
     exit 0
   fi
