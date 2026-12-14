@@ -50,7 +50,7 @@ def nodes():
 
 
 def captions(n):
-    return [(n.get(k) or "").strip() for k in ("text", "content-desc")]
+    return [line.strip() for k in ("text", "content-desc") for line in (n.get(k) or "").splitlines()]
 
 
 def find(label, tries=4, scroll=False):
@@ -66,9 +66,9 @@ def find(label, tries=4, scroll=False):
     raise RuntimeError("Missing " + label + " in synthetic screen " + repr(screen))
 
 
-def tap(label, scroll=False):
+def tap(label, scroll=False, probe_disabled=False):
     n = find(label, scroll=scroll)
-    if n.get("enabled") == "false":
+    if not probe_disabled and n.get("enabled") == "false":
         raise RuntimeError("Disabled " + label)
     x, y, u, v = map(int, re.findall(r"\d+", n["bounds"]))
     shell("input", "tap", (x + u) // 2, (y + v) // 2)
@@ -110,6 +110,7 @@ def home_from_checks():
     tap("Back")
     tap("Back")
 
+
 def run():
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
@@ -135,7 +136,7 @@ def run():
     tap("Back")
     tap("Phone only")
     tap("Continue")
-    tap("AirQ Sample")
+    tap("AirQ Sample", scroll=True)
     tap("Triple", scroll=True)
     screen("04-rule")
     tap("Save")
@@ -148,6 +149,9 @@ def run():
     tap("Continue")
     find("Visual preview")
     screen("06-test")
+    # Probe the button itself. Compose can expose a separate, enabled text child.
+    tap("I felt it", probe_disabled=True)
+    find("Ready to test", scroll=True)
     tap("Test")
     find("Phone pulse requested", scroll=True)
     # Exercise the confirmation UI in simulation. No felt hardware result is implied.

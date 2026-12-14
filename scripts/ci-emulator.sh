@@ -47,7 +47,7 @@ done
 [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
 # sys.boot_completed can precede user storage, the package service and the unlock broadcast.
 for i in $(seq 1 60); do
-  if adb -s "$ANDROID_SERIAL" shell cmd user is-user-unlocked 0 | grep -q true &&
+  if adb -s "$ANDROID_SERIAL" shell am get-started-user-state 0 | grep -q RUNNING_UNLOCKED &&
      adb -s "$ANDROID_SERIAL" shell pm path android | grep -q '^package:' &&
      adb -s "$ANDROID_SERIAL" shell df -k /data | awk 'NR == 2 && $4 > 524288 {ok=1} END {exit !ok}'; then
     adb -s "$ANDROID_SERIAL" shell df -h /data
