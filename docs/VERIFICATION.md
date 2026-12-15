@@ -19,3 +19,9 @@ The first full default-branch CodeQL run flagged the demo’s screen selection. 
 - CodeQL 2.27.7 JavaScript security-extended returned no findings locally across the demo and its test after the fix. The 126 existing theme and scenario renders and new negative input tests passed.
 - Offline headless Chromium 151 compared the old and new Home, Setup, Quiet hours and Pattern views. All 28 screenshot pairs matched byte for byte across 1440, 320, 360 and 412 CSS pixels. Both themes, keyboard editing and saving, disabled setup, time synchronization and page widths were checked. The browser profile was disposable. No screenshots, user content or identifiers were added.
 - The change concerns only the offline simulation. There is no update to the Android preview, pairing, app permissions, signing or distribution.
+
+## Monitoring availability · 14 December 2026
+
+The first hosted Android version update check encountered HTTP 429 from Maven Central. The subsequent direct comparison using Google Maven and the Gradle Plugin Portal verified the six declared stable versions. Dependabot remains separately configured. A later upstream lookup returned HTTP 403 and the audit failed closed. The local environment also exhausted its anonymous allowance.
+
+The revised workflow separates the fixed-origin feed job from dependency scanning. A synthetic monthly run exercises all thirteen GitHub requests, failure codes, access isolation and redirect rejection. The 28 test cases include registry identity checks and prerelease filtering. Live upstream checks on the default branch are recorded separately in GitHub Actions.

@@ -10,6 +10,8 @@ The studio shows linked day and night themes and a short architecture walkthroug
 
 Follow [security checks](SECURITY-CHECKS.md) and [decision 0003](decisions/0003-security-monitoring.md). The Android preview has progressed on `feature/airq-native-preview`. Keep its data-only scan separate from this branch until review. When integrating Android, reconcile Dependabot targets, enable resolved dependency submission on the trusted default branch and run the release gate. Review the candidate TLS upgrade before 28 March 2027.
 
+If a registry limits Dependabot, inspect the independent Android release comparison. Check both jobs in Dependency security. A green inventory alone leaves feed coverage unconfirmed. Never add a personal token to work around an upstream error.
+
 ## Offline demo safety
 
 Keep the design simulator’s screen and scenario names restricted to the fixed menu keys. Preserve empty clock edits for the existing validation message and accept only canonical minute values for saved valid times. Cover changes with the synthetic cases in `scripts/check-design.mjs` and both themes. The simulator has no Android delivery path.

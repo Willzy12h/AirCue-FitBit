@@ -20,10 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check pins and test safeguards with synthetic data
-        run: |
-          bash scripts/check-pins.sh
-          python3 -B scripts/test_security_monitor.py
+      - name: Check build tool pins
+        run: bash scripts/check-pins.sh
       # Read only the Gradle catalog, locks and checksum metadata from the preview. Never execute that checkout.
       - name: Get Android preview metadata while main contains the simulation
         if: hashFiles('android/app/gradle.lockfile') == ''
@@ -40,14 +38,11 @@ jobs:
             /android/gradle/verification-metadata.xml
             /android/gradle/libs.versions.toml
       - name: Check advisory coverage, exact versions and support dates
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
           args=(--preview .airq-preview)
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then args+=(--upstream); fi
-          if [[ "$SCHEDULE" == '43 6 1 * *' || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            args+=(--monthly)
+          if [[ "$GITHUB_EVENT_NAME" != schedule || "$(date -u +%u)" == 1 ]]; then
+            args+=(--registries)
           fi
           python3 -Bu scripts/security_monitor.py "${args[@]}" | tee "$RUNNER_TEMP/airq-results.txt"
       - name: Summarise verified coverage
@@ -61,3 +56,26 @@ jobs:
             fi
             echo 'See docs/SECURITY-CHECKS.md for manual review and coverage limits.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  notices:
+    name: Test controls and check upstream notices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise failures with synthetic data only
+        run: python3 -B scripts/test_security_monitor.py
+      - name: Check upstream notices on trusted main only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          AIRQ_FEED_ACCESS: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          args=(--feeds-only)
+          if [[ "$SCHEDULE" == '43 6 1 * *' || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            args+=(--monthly)
+          fi
+          python3 -IBu scripts/security_monitor.py "${args[@]}"
