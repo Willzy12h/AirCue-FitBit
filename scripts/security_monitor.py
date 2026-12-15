@@ -3,7 +3,9 @@
 import argparse
 import datetime as dt
 import hashlib
+import http.client
 import json
+import os
 import re
 import runpy
 import subprocess
@@ -133,7 +135,57 @@ def check_catalog(catalog, verified, runtime):
                             for g, n, v in runtime), "Android catalog and release runtime lock differ")
 
 
-def android(root):
+def registry_url(group, artifact):
+    if (group, artifact) == ("org.jetbrains.kotlin.plugin.compose",
+                             "org.jetbrains.kotlin.plugin.compose.gradle.plugin"):
+        root = "https://plugins.gradle.org/m2/"
+    else:
+        require(group == "com.android.application" or group.startswith("androidx."),
+                "Review registry for the new catalog entry")
+        root = "https://dl.google.com/dl/android/maven2/"
+    require(all(re.fullmatch(IDENT, part) for part in [*group.split("."), artifact]),
+            "Invalid catalog path")
+    return root + group.replace(".", "/") + "/" + artifact + "/maven-metadata.xml"
+
+
+def stable_android(data, group, artifact):
+    require(len(data) <= 2_000_000 and b"<!DOCTYPE" not in data and b"<!ENTITY" not in data,
+            "Invalid Maven metadata")
+    doc = ET.fromstring(data)
+    require(doc.findtext("groupId") == group and doc.findtext("artifactId") == artifact,
+            "Maven metadata identity mismatch")
+    stable = [v.text for v in doc.findall("./versioning/versions/version")
+              if re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,8}){2}", v.text or "")]
+    require(stable, "No stable Android release in registry response")
+    return max(stable, key=lambda value: tuple(map(int, value.split("."))))
+
+
+def compare_versions(catalog):
+    # The same in-memory catalog has already been checked against both locks and SHA-256 metadata.
+    count = 0
+    for section in ("plugins", "libraries"):
+        for entry in catalog.get(section, {}).values():
+            current = entry.get("version")
+            if not current:
+                continue  # The Compose BOM supplies these versions.
+            if isinstance(current, dict):
+                current = catalog["versions"][current["ref"]]
+            if section == "plugins":
+                group = entry["id"]
+                artifact = group + ".gradle.plugin"
+            else:
+                group, artifact = entry["module"].split(":")
+            url = registry_url(group, artifact)
+            data = subprocess.check_output(CURL + [url], timeout=330)
+            latest = stable_android(data, group, artifact)
+            if latest != current:
+                print(f"::warning::Review {group}:{artifact}, catalog {current}, stable {latest}")
+            count += 1
+    require(count, "No declared Android versions to check")
+    print(f"Checked {count} direct Android versions against Google Maven and the Gradle Plugin Portal")
+
+
+def android(root, compare=False):
     """Read data files only. Never build or execute a different branch."""
     base = root.resolve()
 
@@ -167,7 +219,10 @@ def android(root):
             if path.startswith("app/") and "releaseRuntimeClasspath" in configs.split(","):
                 runtime.add(key)
     require(runtime and locked <= verified, "Missing release graph or unverified locked dependency")
-    check_catalog(tomllib.loads(read("gradle/libs.versions.toml")), verified, runtime)
+    catalog = tomllib.loads(read("gradle/libs.versions.toml"))
+    check_catalog(catalog, verified, runtime)
+    if compare:
+        compare_versions(catalog)
     return [maven(f"{group}:{name}", version,
                   "android-release" if (group, name, version) in runtime else "android-build-or-metadata")
             for group, name, version in sorted(verified)]
@@ -304,9 +359,38 @@ def scan_maven(scanner, items, out):
 
 
 def github_json(endpoint):
-    # Public, fixed endpoints only. No repository write token.
-    return json.loads(subprocess.check_output(CURL + ["https://api.github.com/repos/" + endpoint],
-                                             timeout=330))
+    projects = set(REVIEWED) | {"Mbed-TLS/mbedtls-docs"}
+    group, repo, path = endpoint.split("/", 2)
+    project = f"{group}/{repo}"
+    require(project in projects and path in {
+        "commits/HEAD", "tags?per_page=10", "releases/latest", "releases?per_page=100",
+        "security-advisories?per_page=100", "commits?path=security-advisories&per_page=1",
+    }, "Unexpected GitHub API request")
+    access = os.environ.get("AIRQ_FEED_ACCESS")
+    if not access:
+        # Local runs need no credentials. Only anonymous requests can reach curl.
+        try:
+            return json.loads(subprocess.check_output(CURL + ["https://api.github.com/repos/" + endpoint],
+                                                      timeout=330))
+        except subprocess.SubprocessError:
+            raise AuditError(f"Could not retrieve public data for {project}") from None
+    require(os.environ.get("GITHUB_REF") == "refs/heads/main" and
+            os.environ.get("GITHUB_EVENT_NAME") in {"push", "schedule", "workflow_dispatch"},
+            "Only a trusted main-branch feed job can use GitHub access")
+    # The token stays in memory in a separate step. Fixed TLS origin, no subprocess or redirect.
+    conn = http.client.HTTPSConnection("api.github.com", timeout=30)
+    try:
+        conn.request("GET", "/repos/" + endpoint, headers={
+            "Authorization": "Bearer " + access, "User-Agent": "AirQ-public-advisories",
+            "Accept": "application/vnd.github+json",
+        })
+        response = conn.getresponse()
+        require(response.status == 200, f"GitHub returned HTTP {response.status} for {project}")
+        data = response.read(8_000_001)
+        require(len(data) <= 8_000_000, "Oversized GitHub response")
+        return json.loads(data)
+    finally:
+        conn.close()
 
 
 # Review fingerprints cover publication or revision of a GitHub advisory, independent of OSV
@@ -397,7 +481,9 @@ def run(args, cache):
     require(primary or (args.preview and not args.release),
             "Android project missing. Use a separate preview checkout for monitoring only.")
     app = ROOT if primary else args.preview
-    items = android(app) + native(ROOT / "security/sources.lock") + actions(ROOT / ".github/workflows")
+    items = android(app, args.registries or args.monthly or args.release)
+    items.extend(native(ROOT / "security/sources.lock"))
+    items.extend(actions(ROOT / ".github/workflows"))
     print("Android input:", "checked-out project" if primary else "preview branch, metadata only")
     items.extend(tooling(cache))
     print("Components by scope:", dict(sorted(Counter(p.scope for p in items).items())))
@@ -436,15 +522,28 @@ def main():
     parser.add_argument("--upstream", action="store_true", help="Also check upstream release status")
     parser.add_argument("--release", action="store_true", help="Require the current Android checkout")
     parser.add_argument("--monthly", action="store_true", help="Include the lifecycle review")
+    parser.add_argument("--feeds-only", action="store_true", help="Isolated GitHub upstream job only")
+    parser.add_argument("--registries", action="store_true", help="Compare official Android releases")
     args = parser.parse_args()
     try:
+        if args.feeds_only:
+            require(not (args.preview or args.cache or args.release or args.registries or args.upstream),
+                    "Keep the GitHub feed job separate from the release and inventory scans")
+            errors = upstream()
+            if args.monthly:
+                monthly()
+            for error in errors:
+                print(f"::error::{error}")
+            return int(bool(errors))
+        require("AIRQ_FEED_ACCESS" not in os.environ, "No access credentials in dependency scans")
         with tempfile.TemporaryDirectory(prefix="airq-security-") as tmp:
             cache = (args.cache or Path(tmp)).resolve()
             cache.mkdir(exist_ok=True, parents=True)
             return run(args, cache)
     except AuditError as e:
         print(f"::error::Security check incomplete. {e}")
-    except (OSError, ValueError, IndexError, TypeError, KeyError, ET.ParseError, subprocess.SubprocessError) as e:
+    except (OSError, ValueError, IndexError, TypeError, KeyError, ET.ParseError,
+            http.client.HTTPException, subprocess.SubprocessError) as e:
         print(f"::error::Security check incomplete ({type(e).__name__}). Check input files and service availability.")
     return 2
 

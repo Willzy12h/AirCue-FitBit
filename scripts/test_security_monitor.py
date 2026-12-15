@@ -203,6 +203,102 @@ class MonitorTests(unittest.TestCase):
                 codeql_kotlin.compile_for_analysis(Path(out), tampered)
             java.assert_not_called()
 
+    def test_feed_credential_is_only_valid_for_main_and_fixed_github_origins(self):
+        import os
+        context = {"GITHUB_EVENT_NAME": "schedule", "GITHUB_REF": "refs/heads/main",
+                   "AIRQ_FEED_ACCESS": "synthetic-test"}
+        with mock.patch.dict(os.environ, context, clear=True), mock.patch.object(
+                sm.http.client, "HTTPSConnection") as client, mock.patch.object(sm.subprocess, "check_output") as command:
+            conn = client.return_value
+            resp = conn.getresponse.return_value
+            resp.status = 200
+            resp.read.return_value = b"[]"
+            path = "gradle/gradle/security-advisories?per_page=100"
+            self.assertEqual(sm.github_json(path), [])
+            client.assert_called_once_with("api.github.com", timeout=30)
+            self.assertEqual(conn.request.call_args.args, ("GET", "/repos/" + path))
+            self.assertEqual(conn.request.call_args.kwargs["headers"]["Authorization"], "Bearer synthetic-test")
+            conn.close.assert_called_once()
+            command.assert_not_called()
+            for bad in ("https://example.com", "outside/repository/commits/HEAD", "gradle/gradle/../private"):
+                with self.assertRaises(sm.AuditError):
+                    sm.github_json(bad)
+            for field, value in (("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF", "refs/heads/other")):
+                with mock.patch.dict(os.environ, {field: value}), self.assertRaises(sm.AuditError):
+                    sm.github_json(path)
+            self.assertEqual(conn.request.call_count, 1)
+
+    def test_feed_failure_reports_only_the_project_and_status(self):
+        import os
+        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main",
+                                         "AIRQ_FEED_ACCESS": "synthetic-test"}, clear=True), \
+                mock.patch.object(sm.http.client, "HTTPSConnection") as client:
+            response = client.return_value.getresponse.return_value
+            for code in (301, 403, 429, 502):
+                response.status = code
+                with self.assertRaises(sm.AuditError) as failure:
+                    sm.github_json("gradle/gradle/releases/latest")
+                self.assertIn("gradle/gradle", str(failure.exception))
+                self.assertIn(str(code), str(failure.exception))
+                self.assertNotIn("synthetic-test", str(failure.exception))
+            response.read.assert_not_called()
+
+    def test_direct_android_metadata_ignores_prereleases_and_checks_identity(self):
+        data = b"<metadata><groupId>androidx.core</groupId><artifactId>core-ktx</artifactId>" \
+               b"<versioning><versions><version>1.9.0</version><version>1.10.0</version>" \
+               b"<version>1.11.0-beta01</version></versions></versioning></metadata>"
+        self.assertEqual(sm.stable_android(data, "androidx.core", "core-ktx"), "1.10.0")
+        for bad in (data.replace(b"androidx.core", b"other"), data.replace(b"core-ktx", b"wrong"),
+                    b"<metadata/>", b"<!DOCTYPE metadata>" + data):
+            with self.assertRaises(sm.AuditError):
+                sm.stable_android(bad, "androidx.core", "core-ktx")
+
+    def test_registry_origins_are_fixed_and_new_sources_need_review(self):
+        self.assertTrue(sm.registry_url("androidx.core", "core-ktx").startswith("https://dl.google.com/"))
+        self.assertTrue(sm.registry_url("org.jetbrains.kotlin.plugin.compose",
+                        "org.jetbrains.kotlin.plugin.compose.gradle.plugin").startswith("https://plugins.gradle.org/"))
+        for bad in (("example.org", "unlisted"), ("androidx.core", "../../unknown"), ("androidx..test", "app")):
+            with self.assertRaises(sm.AuditError):
+                sm.registry_url(*bad)
+
+    def test_partial_feed_mode_cannot_replace_release_or_leak_to_scanner(self):
+        import os
+        for args in (["--feeds-only", "--release"], ["--feeds-only", "--preview", "other"]):
+            with mock.patch.object(sm.sys, "argv", ["monitor", *args]), \
+                    mock.patch.object(sm, "upstream") as feeds, mock.patch("builtins.print"):
+                self.assertEqual(sm.main(), 2)
+                feeds.assert_not_called()
+        with mock.patch.dict(os.environ, {"AIRQ_FEED_ACCESS": "synthetic-test"}), \
+                mock.patch.object(sm.sys, "argv", ["monitor"]), mock.patch.object(sm, "run") as scanner, \
+                mock.patch("builtins.print"):
+            self.assertEqual(sm.main(), 2)
+            scanner.assert_not_called()
+
+    def test_trusted_feed_job_uses_only_approved_public_reads(self):
+        import os
+        context = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+                   "AIRQ_FEED_ACCESS": "synthetic-test"}
+        pins = {x.name: x.version for x in sm.native(sm.ROOT / "security/sources.lock") if x.ecosystem == "git"}
+        with mock.patch.dict(os.environ, context, clear=True), \
+                mock.patch.object(sm.sys, "argv", ["monitor", "--feeds-only", "--monthly"]), \
+                mock.patch.object(sm, "REVIEWED", dict.fromkeys(sm.REVIEWED, sm.EMPTY_FEED)), \
+                mock.patch.object(sm.http.client, "HTTPSConnection") as client, \
+                mock.patch.object(sm.subprocess, "check_output") as command, mock.patch("builtins.print"):
+            response = client.return_value.getresponse.return_value
+            response.status = 200
+            data = [[] for _ in sm.REVIEWED] + [
+                [{"sha": sm.TLS_BULLETINS}],
+                [{"tag_name": "mbedtls-" + sm.TLS, "draft": False, "prerelease": False}],
+                {"sha": pins["golden-gate"]},
+                [{"name": "v0.9.13", "commit": {"sha": pins["bitgatt"]}}],
+                *({"tag_name": "v" + v} for v in (sm.GRADLE, sm.KOTLIN, sm.OSV_VERSION)),
+            ]
+            response.read.side_effect = [json.dumps(row).encode() for row in data]
+            self.assertEqual(sm.main(), 0)
+            self.assertEqual(client.call_count, len(data))
+            self.assertEqual(client.return_value.close.call_count, len(data))
+            command.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
